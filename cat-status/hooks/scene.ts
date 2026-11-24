@@ -1,13 +1,18 @@
 // 고양이와 쥐 장면을 SVG 로 조립한다. 프레임은 <g> 로 겹쳐 두고 CSS steps 로 하나씩 보여 준다.
 // 일할 때: 쥐가 도망가고 고양이가 쫓는다 (둘의 간격이 좁혀졌다 벌어졌다).
 // 쉴 때: 고양이는 식빵, 쥐는 치즈를 오물오물. 졸릴 땐 둘 다 잔다.
-import { CAT_LOAF, CAT_RUN, FX, MOUSE_RUN, MOUSE_SIT, MOUSE_SLEEP, PALETTE } from './sprites'
+// 퇴근 모드: 둘이 하루 동안 오른쪽 끝 집으로 가고, 퇴근하면 집 창문에 불이 켜진다.
+import { CAT_LOAF, CAT_RUN, FX, HOUSE, MOUSE_RUN, MOUSE_SIT, MOUSE_SLEEP, PALETTE } from './sprites'
 
 export type Scene = 'rest' | 'sleep' | 'happy' | 'trot' | 'run' | 'sprint'
 
 export const SCENE_W = 58
 export const SCENE_H = 15
 const MOUSE_X = 42
+// 퇴근 모드: 근무 시작부터 끝까지 고양이와 쥐가 오른쪽으로 가는 거리. 다 오면 쥐(14칸) 바로 앞이 집이다
+export const HOME_TRACK = 24
+const HOUSE_X = MOUSE_X + 15 + HOME_TRACK
+export const HOME_W = HOUSE_X + 13
 const DUR: Record<'trot' | 'run' | 'sprint', number> = { trot: 0.95, run: 0.62, sprint: 0.42 }
 
 // 가로로 이어진 같은 색 칸을 사각형 하나로 묶어 색마다 path 하나
@@ -55,7 +60,7 @@ function cycle(frames: string[][], T: number, dx: number, name: string): { css: 
   return { css, gs }
 }
 
-export function sceneSvg(scene: Scene, scale: number, sweat: boolean): string {
+export function sceneSvg(scene: Scene, scale: number, sweat: boolean, home?: { at: number; lit: boolean }): string {
   let css = ''
   let body = ''
   if (scene === 'trot' || scene === 'run' || scene === 'sprint') {
@@ -106,8 +111,14 @@ export function sceneSvg(scene: Scene, scale: number, sweat: boolean): string {
       `.nt{animation:nt 2.4s ease-in-out infinite}@keyframes nt{0%,100%{transform:translateY(0)}50%{transform:translateY(-1px)}}`
     body = loaf.gs + mouse + extra
   }
+  // 퇴근 모드: 장면을 통째로 at 만큼 오른쪽으로 옮기고 끝에 집을 그린다
+  const w = home ? HOME_W : SCENE_W
+  if (home) {
+    const house = paths(home.lit ? HOUSE.map(r => r.replaceAll('G', 'y')) : HOUSE, HOUSE_X)
+    body = house + `<g transform="translate(${home.at} 0)">${body}</g>`
+  }
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${SCENE_W * scale}" height="${SCENE_H * scale}" viewBox="0 0 ${SCENE_W} ${SCENE_H}" shape-rendering="crispEdges">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w * scale}" height="${SCENE_H * scale}" viewBox="0 0 ${w} ${SCENE_H}" shape-rendering="crispEdges">` +
     `<style>${css}</style>${body}</svg>`
   )
 }

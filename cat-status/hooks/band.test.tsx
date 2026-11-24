@@ -179,3 +179,32 @@ test('/cat home says 퇴근 after the end of the day, /cat classic goes back', {
   expect((await dayText(ui)).includes('100%')).toBe(true)
   await ui.unmount()
 })
+
+test('/cat home: the cat and mouse walk to the house over the day', async ($, on) => {
+  let now = NOW
+  on('clock.now', () => ({ value: now }))
+  on('store.set', () => ({ value: undefined }))
+  await $.command.run(cat('home'))
+  const sceneAt = async (iso: string) => {
+    now = Date.parse(iso)
+    const ui = await $.ui.mount(band(120, false))
+    const svg = (await ui.findAll({ type: 'Svg' }))[0]
+    await ui.unmount()
+    return `${String(svg?.props.alt)} @${String(svg?.props.source).match(/translate\((\d+) 0\)/)?.[1]}`
+  }
+  expect(await sceneAt('2026-11-23T23:00:00Z')).toBe('고양이와 쥐: 쉬는 중, 집까지 9h 00m @0') // 08:00
+  expect(await sceneAt('2026-11-24T01:40:00Z')).toBe('고양이와 쥐: 쉬는 중, 집까지 6h 20m @7') // 10:40
+  expect(await sceneAt('2026-11-24T08:10:00Z')).toBe('고양이와 쥐: 쉬는 중, 집에 도착 @24') // 17:10
+})
+
+test('/cat home keeps the cat in place when the way home does not fit', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('store.set', () => ({ value: undefined }))
+  on('state.get', (_, e, next) => (e.key === 'usage' ? { value: { value: usage(21), version: 1 } } : next(e)))
+  await $.command.run(cat('home'))
+  const ui = await $.ui.mount(band(52, false))
+  const first = (await ui.findAll({ type: 'Svg' }))[0]
+  expect(String(first?.props.alt)).toBe('고양이와 쥐: 쉬는 중')
+  expect(first?.props.width).toBe(116)
+  await ui.unmount()
+})

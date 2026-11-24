@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import type { CatMode, CatSize, Limit, Pace, Usage } from '../types'
-import { SCENE_H, SCENE_W, sceneSvg } from './scene'
+import { HOME_TRACK, HOME_W, SCENE_H, SCENE_W, sceneSvg } from './scene'
 import type { Scene } from './scene'
 
 // 입력창 위 상태줄: 고양이와 쥐 + 컨텍스트, 하루 진행률, 5h/1w 사용량. 색은 Night Owl.
@@ -76,13 +76,13 @@ async function setPace($: EngineInterface, next: Pace) {
   if ((await read($, pace)) !== next) await update($, pace, () => next)
 }
 
-// 같은 자세·크기면 같은 SVG 문자열을 돌려줘서 다시 그려도 애니메이션이 끊기지 않게
+// 같은 자세·크기·위치면 같은 SVG 문자열을 돌려줘서 다시 그려도 애니메이션이 끊기지 않게
 const arts = new Map<string, string>()
-const art = (scene: Scene, scale: number, sweat: boolean) => {
-  const key = `${scene}:${scale}:${sweat}`
+const art = (scene: Scene, scale: number, sweat: boolean, home?: { at: number; lit: boolean }) => {
+  const key = `${scene}:${scale}:${sweat}:${home ? `${home.at}:${home.lit}` : ''}`
   let s = arts.get(key)
   if (s === undefined) {
-    s = sceneSvg(scene, scale, sweat)
+    s = sceneSvg(scene, scale, sweat, home)
     arts.set(key, s)
   }
   return s
@@ -191,6 +191,9 @@ export const register: Register = (on, options) => {
     // 퇴근 모드에서 보여 줄 남은 시간: 6h 20m, 한 시간 안쪽은 25m, 근무 끝 뒤로는 '퇴근'
     const left = Math.max(0, WORK_END - nowMin)
     const leftText = left === 0 ? '퇴근' : left >= 60 ? `${Math.floor(left / 60)}h ${two(left % 60)}m` : `${left}m`
+    // 퇴근 모드 근무일엔 고양이와 쥐가 하루 동안 집으로 간다
+    const onTrack = homeMode && isWeekday
+    const home = { at: Math.round((dayPct / 100) * HOME_TRACK), lit: left === 0 }
     const pct = u.ctx
     const five = u.limits.find(l => l.kind === 'five_hour')
     const week = u.limits.find(l => l.kind === 'seven_day')
@@ -201,14 +204,14 @@ export const register: Register = (on, options) => {
       : pct !== undefined && pct >= 50 ? 'sleep' : almostDone ? 'happy' : 'rest'
     const sweat = e.props.isWorking && pct !== undefined && pct >= 80
 
-    // 좁아지면 덜 중요한 것부터 뺀다: 초기화 시각 → 막대 → 고양이
-    type Fit = { reset: boolean; bars: boolean; cat: boolean }
+    // 좁아지면 덜 중요한 것부터 뺀다: 초기화 시각 → 막대 → (퇴근 모드의) 집까지 가는 길 → 고양이
+    type Fit = { reset: boolean; bars: boolean; cat: boolean; track: boolean }
     const scale = SCALE[catSize]
-    const catCells = Math.ceil((SCENE_W * scale) / PX_PER_CELL) + 1
+    const cells = (w: number) => Math.ceil((w * scale) / PX_PER_CELL) + 1
     const BAR = 9
     const need = (f: Fit) => {
       const items: number[] = []
-      if (f.cat) items.push(catCells)
+      if (f.cat) items.push(cells(f.track ? HOME_W : SCENE_W))
       if (pct !== undefined) items.push(homeMode ? 3 + 1 + (f.bars ? BAR : 0) + 4 : 8)
       if (isWeekday) items.push(2 + (f.bars ? BAR : 0) + (homeMode ? 7 : 4)) // 남은 시간은 길어야 '15h 20m'
       if (five) items.push(2 + 1 + (f.bars ? BAR : 0) + 4 + (f.reset && five.resetsAt ? 7 : 0))
@@ -217,11 +220,12 @@ export const register: Register = (on, options) => {
     }
     const hasCat = catSize !== 'off'
     const steps: Fit[] = [
-      { reset: true, bars: true, cat: hasCat },
-      { reset: false, bars: true, cat: hasCat },
-      { reset: false, bars: false, cat: hasCat },
+      { reset: true, bars: true, cat: hasCat, track: onTrack },
+      { reset: false, bars: true, cat: hasCat, track: onTrack },
+      { reset: false, bars: false, cat: hasCat, track: onTrack },
+      { reset: false, bars: false, cat: hasCat, track: false },
     ]
-    const fit = steps.find(f => need(f) <= e.props.bodyColumns) ?? { reset: false, bars: false, cat: false }
+    const fit = steps.find(f => need(f) <= e.props.bodyColumns) ?? { reset: false, bars: false, cat: false, track: false }
 
     // 얇은 SVG 막대 (60x6px)
     const Bar = (props: { label: string; p: number; color: string }) => {
@@ -273,9 +277,9 @@ export const register: Register = (on, options) => {
       <Box flexDirection="row" flexWrap="wrap" alignItems="center" columnGap={3} rowGap={0}>
         {fit.cat && (
           <Svg
-            source={art(pose, scale, sweat)}
-            alt={`고양이와 쥐: ${word[pose]}`}
-            width={SCENE_W * scale}
+            source={art(pose, scale, sweat, fit.track ? home : undefined)}
+            alt={`고양이와 쥐: ${word[pose]}${fit.track ? (left === 0 ? ', 집에 도착' : `, 집까지 ${leftText}`) : ''}`}
+            width={(fit.track ? HOME_W : SCENE_W) * scale}
             height={SCENE_H * scale}
           />
         )}

@@ -361,6 +361,25 @@ export const MOUSE_SLEEP = [
   '..kknnnnnnn...'
 ]
 
+// 퇴근 모드의 집 (13x15, 손으로 그림). G 는 창문: 퇴근하면 y(불 켜진 창)로 바꿔 그린다
+export const HOUSE = [
+  '.............',
+  '.............',
+  '.............',
+  '.............',
+  '......R......',
+  '.....RRR.....',
+  '....RRRRR....',
+  '...RRRRRRR...',
+  '..RRRRRRRRR..',
+  '.RRRRRRRRRRR.',
+  '..WWWWWWWWW..',
+  '..WGGWWWDDW..',
+  '..WGGWWWDDW..',
+  '..WWWWWWDDW..',
+  '..WWWWWWDDW..'
+]
+
 export const PALETTE: Record<string, string> = {
   'L': '#ffb489',
   'B': '#f2895e',
@@ -373,7 +392,10 @@ export const PALETTE: Record<string, string> = {
   'n': '#8e9ab0',
   'k': '#ff9cb4',
   'y': '#ffd166',
-  'o': '#d99a2b'
+  'o': '#d99a2b',
+  'R': '#c792ea',
+  'W': '#d6deeb',
+  'G': '#1d3b53'
 }
 
 export const FX: Record<string, string[]> = {
