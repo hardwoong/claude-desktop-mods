@@ -1,1 +1,20 @@
-{ "name": "memo-pane", "version": "0.1.0", "description": "채팅 옆 메모 패널: 오늘 날짜 메모 파일(workdocs/memo/YY/MM/YYMMDD.txt)을 열고 자동 저장", "types": "./types/index.d.ts" }
+{
+  "name": "memo-pane",
+  "version": "0.2.0",
+  "description": "채팅 옆 메모 패널: 오늘 날짜 메모 파일(<메모 폴더>/YY/MM/YYMMDD.txt)을 열고 자동 저장",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "memoRoot": {
+      "type": "string",
+      "title": "메모 폴더",
+      "description": "날짜별 메모를 둘 폴더. 그 아래 YY/MM/YYMMDD.txt 로 저장한다 (예: C:/Users/me/memo, /Users/me/memo)",
+      "default": "C:/workdocs/memo"
+    },
+    "utcOffset": {
+      "type": "number",
+      "title": "시간대 (UTC 기준 시차)",
+      "description": "오늘 날짜를 정하는 기준. 한국은 9, 영국 0, 미국 동부 -5 (서머타임이면 -4)",
+      "default": 9
+    }
+  }
+}

@@ -2,8 +2,9 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
 const PANE = 'memo'
-const ROOT = 'C:/workdocs/memo'
-const KST = 9 * 60 * 60 * 1000
+// 사람마다 다른 값은 plugin.json 의 userConfig 로 뺐다: register 가 options 를 읽어 채운다
+let ROOT = 'C:/workdocs/memo' // 메모 폴더 (그 아래 YY/MM/YYMMDD.txt)
+let OFFSET = 9 * 60 * 60 * 1000 // 시간대 (UTC 기준 시차)
 const DAY = 24 * 60 * 60 * 1000
 const SAVE_DELAY = 700
 
@@ -15,7 +16,7 @@ const reloads = atom({ plugin: 'memo-pane', key: 'reloads' } as const, 0, { shap
 const pad = (n: number) => String(n).padStart(2, '0')
 
 const fileFor = (nowMs: number, days: number) => {
-  const d = new Date(nowMs + KST + days * DAY)
+  const d = new Date(nowMs + OFFSET + days * DAY)
   const yy = pad(d.getUTCFullYear() % 100)
   const mm = pad(d.getUTCMonth() + 1)
   const dd = pad(d.getUTCDate())
@@ -41,14 +42,24 @@ async function flush($: EngineInterface) {
   try {
     await $.fs.write(job.path, toFile(job.text))
     if (pending === job) pending = undefined
-    const t = new Date(Date.now() + KST)
+    const t = new Date(Date.now() + OFFSET)
     $.ui.status(`메모 저장됨 ${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}:${pad(t.getUTCSeconds())}`)
   } catch (err) {
     $.ui.toast(`메모 저장 실패: ${String(err)}`)
   }
 }
 
-export const register: Register = on => {
+export const register: Register = (on, options) => {
+  // 역슬래시는 슬래시로, 끝의 슬래시는 뗀다 (C:\notes\ → C:/notes)
+  const root = String(options.memoRoot ?? '')
+    .trim()
+    .split(String.fromCharCode(92))
+    .join('/')
+    .replace(/\/+$/, '')
+  ROOT = root !== '' ? root : 'C:/workdocs/memo'
+  const tz = Number(options.utcOffset)
+  OFFSET = (Number.isFinite(tz) && tz >= -12 && tz <= 14 ? tz : 9) * 60 * 60 * 1000
+
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'memo', description: '오늘 날짜 메모 패널 열기' })
     return next(e)
