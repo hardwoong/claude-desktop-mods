@@ -1,14 +1,19 @@
 {
   "name": "memo-pane",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "채팅 옆 메모 패널: 오늘 날짜 메모 파일(<메모 폴더>/YY/MM/YYMMDD.txt)을 열고 자동 저장",
+  "author": {
+    "name": "hardwoong",
+    "url": "https://github.com/hardwoong"
+  },
+  "license": "MIT",
   "types": "./types/index.d.ts",
   "userConfig": {
     "memoRoot": {
       "type": "string",
       "title": "메모 폴더",
-      "description": "날짜별 메모를 둘 폴더. 그 아래 YY/MM/YYMMDD.txt 로 저장한다 (예: C:/Users/me/memo, /Users/me/memo)",
-      "default": "C:/workdocs/memo"
+      "description": "날짜별 메모를 둘 폴더. 그 아래 YY/MM/YYMMDD.txt 로 저장하고, 없는 폴더는 저장할 때 만든다. ~ 는 홈 폴더 (예: ~/memo, D:/notes). 비워 두면 /memo 를 처음 열 때 패널에서 정한다",
+      "default": ""
     },
     "utcOffset": {
       "type": "number",

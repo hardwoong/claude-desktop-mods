@@ -10,7 +10,7 @@ Claude 데스크탑(Code 탭)용 mod 모음.
 
 ## 설치
 
-비공개 저장소라서, 설치할 PC에 GitHub 인증이 먼저 있어야 한다 (`gh auth login` 후 `gh auth setup-git`, 또는 SSH 키). 저장소에 초대도 받아야 한다.
+저장소가 비공개라면, 설치할 PC에 GitHub 인증이 먼저 있어야 한다 (`gh auth login` 후 `gh auth setup-git`, 또는 SSH 키).
 
 터미널의 Claude Code 프롬프트에서:
 
@@ -32,7 +32,7 @@ claude plugin install cat-status --marketplace hardwoong/claude-mods
 
 ## 설정
 
-설치할 때 설정 화면이 뜬다. 나중에 바꾸려면 터미널 Claude Code 의 `/config` 에서 고치거나, `~/.claude/settings.json` 의 `pluginConfigs` 에 적는다 (키는 `/plugin` 목록에 보이는 플러그인 이름, 예: `cat-status@claude-mods`). 바꾸면 mod 가 새 값으로 다시 불러와진다.
+설치 직후에는 설정을 묻지 않을 수 있다 ("userConfig options not yet set"). 그대로 두면 아래 기본값으로 동작한다. 바꾸려면 터미널 Claude Code 의 `/config` 에서 고치거나, `~/.claude/settings.json` 의 `pluginConfigs` 에 적는다 (키는 `/plugin` 목록에 보이는 플러그인 이름, 예: `cat-status@claude-mods`). 바꾸면 mod 가 새 값으로 다시 불러와진다.
 
 | mod | 설정 | 기본값 | 설명 |
 | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ claude plugin install cat-status --marketplace hardwoong/claude-mods
 | `cat-status` | `workEnd` | `17:00` | 근무 끝 시각. 하루 진행률 100%, 30분 전부터 고양이가 신나 함 |
 | `cat-status` | `workDays` | `월화수목금` | 하루 진행률을 보여 줄 요일 (예: `월수금`) |
 | `cat-status` | `utcOffset` | `9` | 시간대 (UTC 기준 시차). 한국 9, 영국 0, 미국 동부 -5 |
-| `memo-pane` | `memoRoot` | `C:/workdocs/memo` | 메모 폴더. 그 아래 `YY/MM/YYMMDD.txt` 로 저장 |
+| `memo-pane` | `memoRoot` | (비어 있음) | 메모 폴더. 비워 두면 `/memo` 를 처음 열 때 패널에서 묻는다 (아래) |
 | `memo-pane` | `utcOffset` | `9` | 오늘 날짜를 정하는 시간대 |
 
 예:
@@ -48,8 +48,19 @@ claude plugin install cat-status --marketplace hardwoong/claude-mods
 ```json
 "pluginConfigs": {
   "cat-status@claude-mods": { "options": { "workStart": "09:00", "workEnd": "18:00" } },
-  "memo-pane@claude-mods": { "options": { "memoRoot": "D:/notes" } }
+  "memo-pane@claude-mods": { "options": { "memoRoot": "~/notes" } }
 }
 ```
 
 잘못된 값(예: `25:99`)은 기본값으로 돌아간다. 근무 끝이 시작보다 빠른 밤샘 근무는 아직 지원하지 않는다.
+
+### 메모 폴더
+
+- `memoRoot` 를 비워 두면 `/memo` 를 처음 열 때 패널이 "메모 폴더를 정해 주세요" 하고 묻는다. 홈 폴더 아래 `memo` 가 제안값으로 들어 있고, Enter 로 정한다. 고른 폴더는 기억해 두었다가 다음 세션에도 쓴다. 패널 위쪽의 **폴더** 버튼으로 언제든 바꿀 수 있다.
+- `memoRoot` 를 설정했으면 그 폴더를 쓰고, 패널에서는 묻지 않는다.
+- `~` 는 홈 폴더 (Windows 는 `USERPROFILE`, macOS/Linux 는 `HOME`). `D:\notes\` 처럼 역슬래시로 적어도 된다.
+- 메모는 `<메모 폴더>/YY/MM/YYMMDD.txt` (예: `26/11/261124.txt`) 에 UTF-8, CRLF 줄바꿈으로 저장된다. 메모 폴더나 `YY/MM` 폴더가 없으면 처음 저장할 때 만들어진다.
+
+## 라이선스
+
+[MIT](LICENSE). 단 `night-owl-look/hooks/make-colors.js` 와 `make-colors.d.ts` 는 Claude Code 의 mod 제작 도구(plugin-authoring)가 테마용으로 제공하는 파일을 그대로 복사한 것으로, 이 저장소의 MIT 라이선스 대상이 아니다.

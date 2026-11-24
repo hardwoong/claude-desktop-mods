@@ -1,7 +1,12 @@
 {
   "name": "cat-status",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "입력창 위에 도트 고양이와 쥐(일할 때 추격전), 컨텍스트, 하루 진행률, 5h/1w 사용량을 보여 주는 상태줄",
+  "author": {
+    "name": "hardwoong",
+    "url": "https://github.com/hardwoong"
+  },
+  "license": "MIT",
   "types": "./types/index.d.ts",
   "userConfig": {
     "workStart": {
