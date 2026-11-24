@@ -1,0 +1,1 @@
+{ "name": "memo-pane", "version": "0.1.0", "description": "채팅 옆 메모 패널: 오늘 날짜 메모 파일(workdocs/memo/YY/MM/YYMMDD.txt)을 열고 자동 저장", "types": "./types/index.d.ts" }

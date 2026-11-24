@@ -1,0 +1,9 @@
+{
+  "name": "claude-mods",
+  "owner": { "name": "claude-mods" },
+  "plugins": [
+    { "name": "memo-pane", "source": "./memo-pane" },
+    { "name": "night-owl-look", "source": "./night-owl-look" },
+    { "name": "cat-status", "source": "./cat-status" }
+  ]
+}
