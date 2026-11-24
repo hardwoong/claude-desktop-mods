@@ -138,3 +138,44 @@ test('nonsense settings fall back to the defaults', { options: { workStart: 'soo
   expect((await dayText(ui)).includes('29%')).toBe(true)
   await ui.unmount()
 })
+
+// ---- /cat home: 퇴근 모드 ----
+
+const cat = (args: string) =>
+  ({ command: 'cat', args, origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } }) as const
+
+test('/cat home: ctx gets a bar and the day shows the time left until home', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('store.set', () => ({ value: undefined }))
+  on('state.get', (_, e, next) => (e.key === 'usage' ? { value: { value: usage(21), version: 1 } } : next(e)))
+  await $.command.run(cat('home'))
+  const ui = await $.ui.mount(band(120, false))
+  const texts = await dayText(ui)
+  expect(texts.includes('🏠') && texts.includes('6h 20m') && texts.includes('21%')).toBe(true)
+  expect(texts.includes('⏳')).toBe(false)
+  expect((await ui.findAll({ type: 'Svg' })).some(s => String(s.props.alt) === '컨텍스트 21%')).toBe(true)
+  await ui.unmount()
+})
+
+test('/cat home counts minutes in the last hour', { options: { workEnd: '11:00' } }, async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('store.set', () => ({ value: undefined }))
+  await $.command.run(cat('home'))
+  const ui = await $.ui.mount(band(120, false))
+  expect((await dayText(ui)).includes('20m')).toBe(true)
+  await ui.unmount()
+})
+
+test('/cat home says 퇴근 after the end of the day, /cat classic goes back', { options: { workEnd: '10:00' } }, async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('store.set', () => ({ value: undefined }))
+  await $.command.run(cat('home'))
+  let ui = await $.ui.mount(band(120, false))
+  expect((await dayText(ui)).includes('퇴근')).toBe(true)
+  await ui.unmount()
+
+  await $.command.run(cat('classic'))
+  ui = await $.ui.mount(band(120, false))
+  expect((await dayText(ui)).includes('100%')).toBe(true)
+  await ui.unmount()
+})

@@ -1,11 +1,12 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { CatSize, Limit, Pace, Usage } from '../types'
+import type { CatMode, CatSize, Limit, Pace, Usage } from '../types'
 import { SCENE_H, SCENE_W, sceneSvg } from './scene'
 import type { Scene } from './scene'
 
 // 입력창 위 상태줄: 고양이와 쥐 + 컨텍스트, 하루 진행률, 5h/1w 사용량. 색은 Night Owl.
+// /cat home 퇴근 모드에서는 컨텍스트도 막대로 그리고, 하루 진행률 대신 퇴근까지 남은 시간을 보여 준다.
 // Claude 가 일하는 동안 쥐가 도망가고 고양이가 쫓는다. 최근 도구 호출이 많을수록 빨라진다.
 // 쉬는 동안은 고양이는 식빵, 쥐는 치즈를 먹는다.
 // 터미널에서는 statusline.js 가 같은 일을 하므로 그리지 않는다.
@@ -44,20 +45,24 @@ const daysOf = (v: unknown) => {
 }
 const SIZES: CatSize[] = ['normal', 'big', 'off']
 const SIZE_NAME: Record<CatSize, string> = { normal: '보통', big: '크게', off: '숨김' }
+const MODE_NAME: Record<CatMode, string> = { classic: '기본 표시', home: '퇴근 모드' }
 const SCALE: Record<CatSize, number> = { normal: 2, big: 3, off: 0 } // 픽셀 아트라 정수 배율
 const PX_PER_CELL = 8.4 // 데스크탑 상태줄 한 칸 ≈ 8.4px (너비 계산용 어림값)
 const PACE_WINDOW = 20_000 // 최근 20초 동안의 도구 호출 수로 빠르기를 정한다
 
 const usage = atom({ plugin: 'cat-status', key: 'usage' } as const, { limits: [] } as Usage, { shape: 'usage-1' })
-// 1분마다, 그리고 턴이 끝날 때 올라간다: 하루 진행률과 고양이 자세를 다시 그리게
+// 1분마다, 그리고 턴이 끝날 때 올라간다: 하루 진행률(퇴근 모드에선 남은 시간)과 고양이 자세를 다시 그리게
 const tick = atom({ plugin: 'cat-status', key: 'tick' } as const, 0, { shape: 'tick-1' })
 const size = atom({ plugin: 'cat-status', key: 'size' } as const, 'normal' as CatSize, { shape: 'size-1' })
 const pace = atom({ plugin: 'cat-status', key: 'pace' } as const, 'trot' as Pace, { shape: 'pace-1' })
+// 상태줄 표시: 기본(classic) 또는 퇴근 모드(home). /cat home, /cat classic 으로 바꾸고 저장한다
+const mode = atom({ plugin: 'cat-status', key: 'mode' } as const, 'classic' as CatMode, { shape: 'mode-1' })
 
 const two = (n: number) => String(n).padStart(2, '0')
 const local = (ms: number) => new Date(ms + OFFSET)
 const level = (p: number) => (p >= 80 ? C.red : p >= 50 ? C.yellow : C.green)
 const isSize = (v: unknown): v is CatSize => v === 'normal' || v === 'big' || v === 'off'
+const isMode = (v: unknown): v is CatMode => v === 'classic' || v === 'home'
 
 // 최근 도구 호출 시각들 (모듈 변수: 다시 불러오면 비워진다)
 let calls: number[] = []
@@ -104,9 +109,11 @@ export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     const saved = await $.store.get('size')
     if (isSize(saved)) await update($, size, () => saved)
+    const savedMode = await $.store.get('mode')
+    if (isMode(savedMode)) await update($, mode, () => savedMode)
     await $.command.register({
       name: 'cat',
-      description: '상태줄 고양이 크기: 보통 → 크게 → 숨김 (/cat big, /cat normal, /cat off 로 바로 지정)',
+      description: '상태줄 고양이 크기: 보통 → 크게 → 숨김 (/cat big, /cat normal, /cat off 로 바로 지정). /cat home 은 퇴근 모드, /cat classic 은 기본 표시',
     })
     await measure($)
     $.clock.every(60_000, () => void update($, tick, n => n + 1))
@@ -120,6 +127,13 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: 'cat' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
+    const look: CatMode | undefined =
+      arg === 'home' || arg === '퇴근' ? 'home' : arg === 'classic' || arg === '기본' ? 'classic' : undefined
+    if (look) {
+      await update($, mode, () => look)
+      await $.store.set('mode', look)
+      return { text: `상태줄 표시: ${MODE_NAME[look]}` }
+    }
     const now = await read($, size)
     const pick: CatSize | undefined =
       arg === '' ? SIZES[(SIZES.indexOf(now) + 1) % SIZES.length]
@@ -127,7 +141,7 @@ export const register: Register = (on, options) => {
       : arg === 'normal' || arg === '보통' ? 'normal'
       : arg === 'off' || arg === '숨김' ? 'off'
       : undefined
-    if (!pick) return { text: '쓰는 법: /cat (돌아가며 바꾸기), /cat big, /cat normal, /cat off' }
+    if (!pick) return { text: '쓰는 법: /cat (돌아가며 바꾸기), /cat big, /cat normal, /cat off, /cat home (퇴근 모드), /cat classic (기본 표시)' }
     await update($, size, () => pick)
     await $.store.set('size', pick)
     return { text: `고양이 크기: ${SIZE_NAME[pick]}` }
@@ -166,6 +180,7 @@ export const register: Register = (on, options) => {
     const u = await read($, usage)
     const catSize = await read($, size)
     const running = await read($, pace)
+    const homeMode = (await read($, mode)) === 'home'
     await read($, tick)
 
     const now = local(await $.clock.now())
@@ -173,6 +188,9 @@ export const register: Register = (on, options) => {
     const isWeekday = WORK_DAYS.has(now.getUTCDay())
     const dayPct = Math.max(0, Math.min(100, ((nowMin - WORK_START) / (WORK_END - WORK_START)) * 100))
     const almostDone = isWeekday && nowMin >= WORK_END - 30 && nowMin < WORK_END
+    // 퇴근 모드에서 보여 줄 남은 시간: 6h 20m, 한 시간 안쪽은 25m, 근무 끝 뒤로는 '퇴근'
+    const left = Math.max(0, WORK_END - nowMin)
+    const leftText = left === 0 ? '퇴근' : left >= 60 ? `${Math.floor(left / 60)}h ${two(left % 60)}m` : `${left}m`
     const pct = u.ctx
     const five = u.limits.find(l => l.kind === 'five_hour')
     const week = u.limits.find(l => l.kind === 'seven_day')
@@ -191,8 +209,8 @@ export const register: Register = (on, options) => {
     const need = (f: Fit) => {
       const items: number[] = []
       if (f.cat) items.push(catCells)
-      if (pct !== undefined) items.push(8)
-      if (isWeekday) items.push(2 + (f.bars ? BAR : 0) + 4)
+      if (pct !== undefined) items.push(homeMode ? 3 + 1 + (f.bars ? BAR : 0) + 4 : 8)
+      if (isWeekday) items.push(2 + (f.bars ? BAR : 0) + (homeMode ? 7 : 4)) // 남은 시간은 길어야 '15h 20m'
       if (five) items.push(2 + 1 + (f.bars ? BAR : 0) + 4 + (f.reset && five.resetsAt ? 7 : 0))
       if (week) items.push(2 + 1 + (f.bars ? BAR : 0) + 4 + (f.reset && week.resetsAt ? 10 : 0))
       return items.reduce((a, b) => a + b, 0) + 3 * Math.max(0, items.length - 1)
@@ -261,12 +279,21 @@ export const register: Register = (on, options) => {
             height={SCENE_H * scale}
           />
         )}
-        {pct !== undefined && <Text color={level(pct)}>ctx {Math.round(pct)}%</Text>}
+        {pct !== undefined &&
+          (homeMode ? (
+            <Seg>
+              <Text color={C.dim}>ctx</Text>
+              {fit.bars && <Bar label="컨텍스트" p={pct} color={level(pct)} />}
+              <Text color={level(pct)}>{Math.round(pct)}%</Text>
+            </Seg>
+          ) : (
+            <Text color={level(pct)}>ctx {Math.round(pct)}%</Text>
+          ))}
         {isWeekday && (
           <Seg>
-            <Text color={C.dim}>⏳</Text>
+            <Text color={C.dim}>{homeMode ? '🏠' : '⏳'}</Text>
             {fit.bars && <Bar label="하루 진행률" p={dayPct} color={dayColor} />}
-            <Text color={dayColor}>{Math.floor(dayPct)}%</Text>
+            <Text color={dayColor}>{homeMode ? leftText : `${Math.floor(dayPct)}%`}</Text>
           </Seg>
         )}
         {limit('5h', five, false)}
