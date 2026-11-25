@@ -1,4 +1,4 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 
 const band = (bodyColumns: number, isWorking: boolean) =>
   ({
@@ -206,5 +206,133 @@ test('/cat home keeps the cat in place when the way home does not fit', async ($
   const first = (await ui.findAll({ type: 'Svg' }))[0]
   expect(String(first?.props.alt)).toBe('고양이와 쥐: 쉬는 중')
   expect(first?.props.width).toBe(116)
+  await ui.unmount()
+})
+
+// ---- 털색 ----
+
+test('/cat 턱시도 paints only the cat: the house door keeps its color', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('store.set', () => ({ value: undefined }))
+  const said = await $.command.run(cat('턱시도'))
+  expect(said.text).toBe('고양이 털색: 턱시도')
+  await $.command.run(cat('home'))
+  const ui = await $.ui.mount(band(120, false))
+  const source = String((await ui.findAll({ type: 'Svg' }))[0]?.props.source)
+  expect(source.includes('#30344a')).toBe(true) // 턱시도 털
+  expect(source.includes('#f2895e')).toBe(false) // 치즈 털은 없다
+  expect(source.includes('#c25a37')).toBe(true) // 집 문 색은 그대로
+  await ui.unmount()
+})
+
+// ---- 일을 마치면 덮치기 ----
+
+const done = (reason: 'answer' | 'aborted' | 'error', agentId?: string) => ({
+  answer: '',
+  durationMs: 5_000,
+  isAborted: reason === 'aborted',
+  turnId: 't1',
+  reason,
+  ...(agentId === undefined ? {} : { agentId }),
+})
+const sceneOf = async (ui: { findAll: (q: { type: string }) => Promise<{ props: Record<string, unknown> }[]> }) => {
+  const svg = (await ui.findAll({ type: 'Svg' }))[0]
+  return { alt: String(svg?.props.alt), source: String(svg?.props.source) }
+}
+
+test('when Claude finishes, the cat pounces and catches the mouse, then rests again', async ($, on) => {
+  const clock = mock.clock(on, { now: NOW })
+  on('turn.complete', () => ({ text: '' }))
+  await $.turn.complete(done('answer'))
+  let ui = await $.ui.mount(band(120, false))
+  const caught = await sceneOf(ui)
+  expect(caught.alt).toBe('고양이와 쥐: 잡았다!')
+  expect(caught.source.includes('forwards')).toBe(true) // 한 번만 돌고 멈추는 장면
+  await ui.unmount()
+
+  await clock.advance(4_000)
+  ui = await $.ui.mount(band(120, false))
+  expect((await sceneOf(ui)).alt).toBe('고양이와 쥐: 쉬는 중')
+  await ui.unmount()
+})
+
+test('an interrupted turn lets the mouse get away; a subagent finishing changes nothing', async ($, on) => {
+  mock.clock(on, { now: NOW })
+  on('turn.complete', () => ({ text: '' }))
+  await $.turn.complete(done('answer', 'agent-1'))
+  let ui = await $.ui.mount(band(120, false))
+  expect((await sceneOf(ui)).alt).toBe('고양이와 쥐: 쉬는 중')
+  await ui.unmount()
+
+  await $.turn.complete(done('aborted'))
+  ui = await $.ui.mount(band(120, false))
+  expect((await sceneOf(ui)).alt).toBe('고양이와 쥐: 놓쳤다')
+  await ui.unmount()
+})
+
+test('every pounce is a fresh picture, so it plays from the start again', async ($, on) => {
+  const clock = mock.clock(on, { now: NOW })
+  on('turn.complete', () => ({ text: '' }))
+  const pounce = async () => {
+    await $.turn.complete(done('answer'))
+    const ui = await $.ui.mount(band(120, false))
+    const s = await sceneOf(ui)
+    await ui.unmount()
+    return s.source
+  }
+  const first = await pounce()
+  await clock.advance(60_000)
+  const second = await pounce()
+  expect(first === second).toBe(false)
+})
+
+// ---- 점심 ----
+
+test('at lunch the idle cat eats a fish that shrinks to bones; working still means chasing', async ($, on) => {
+  let now = Date.parse('2026-11-24T03:10:00Z') // 12:10 KST
+  on('clock.now', () => ({ value: now }))
+  let ui = await $.ui.mount(band(120, false))
+  let s = await sceneOf(ui)
+  expect(s.alt).toBe('고양이와 쥐: 점심 먹는 중')
+  expect(s.source.includes('#8fc1e3') && !s.source.includes('#e6dfcc')).toBe(true) // 통째 생선
+  await ui.unmount()
+
+  now = Date.parse('2026-11-24T03:55:00Z') // 12:55
+  ui = await $.ui.mount(band(120, false))
+  s = await sceneOf(ui)
+  expect(s.source.includes('#e6dfcc') && !s.source.includes('#8fc1e3')).toBe(true) // 뼈만
+  await ui.unmount()
+
+  ui = await $.ui.mount(band(120, true))
+  expect((await sceneOf(ui)).alt).toBe('고양이와 쥐: 살금살금 쫓는 중')
+  await ui.unmount()
+})
+
+test('an empty lunch setting turns the lunch scene off', { options: { lunchStart: '' } }, async ($, on) => {
+  on('clock.now', () => ({ value: Date.parse('2026-11-24T03:10:00Z') }))
+  const ui = await $.ui.mount(band(120, false))
+  expect((await sceneOf(ui)).alt).toBe('고양이와 쥐: 쉬는 중')
+  await ui.unmount()
+})
+
+// ---- 겨울 눈 ----
+
+test('snow falls from December to February', async ($, on) => {
+  let now = Date.parse('2026-12-15T01:40:00Z') // 12월 15일(화) 10:40
+  on('clock.now', () => ({ value: now }))
+  let ui = await $.ui.mount(band(120, false))
+  expect((await sceneOf(ui)).source.includes('class="sn"')).toBe(true)
+  await ui.unmount()
+
+  now = NOW // 11월
+  ui = await $.ui.mount(band(120, false))
+  expect((await sceneOf(ui)).source.includes('class="sn"')).toBe(false)
+  await ui.unmount()
+})
+
+test('seasonal: false keeps the snow away', { options: { seasonal: false } }, async ($, on) => {
+  on('clock.now', () => ({ value: Date.parse('2026-12-15T01:40:00Z') }))
+  const ui = await $.ui.mount(band(120, false))
+  expect((await sceneOf(ui)).source.includes('class="sn"')).toBe(false)
   await ui.unmount()
 })

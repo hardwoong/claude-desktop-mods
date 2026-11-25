@@ -1,6 +1,6 @@
 {
   "name": "cat-status",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "입력창 위에 도트 고양이와 쥐(일할 때 추격전), 컨텍스트, 하루 진행률, 5h/1w 사용량을 보여 주는 상태줄",
   "author": {
     "name": "hardwoong",
@@ -32,6 +32,24 @@
       "title": "시간대 (UTC 기준 시차)",
       "description": "한국은 9, 일본 9, 영국 0, 미국 동부 -5 (서머타임이면 -4)",
       "default": 9
+    },
+    "lunchStart": {
+      "type": "string",
+      "title": "점심 시작 시각",
+      "description": "근무일 이 시각부터 쉬는 고양이가 생선을 먹는다 (HH:MM). 비우면 점심 장면을 끈다",
+      "default": "12:00"
+    },
+    "lunchEnd": {
+      "type": "string",
+      "title": "점심 끝 시각",
+      "description": "점심시간 끝 (HH:MM). 그동안 생선이 통째 → 반 → 뼈로 줄어든다",
+      "default": "13:00"
+    },
+    "seasonal": {
+      "type": "boolean",
+      "title": "겨울 눈",
+      "description": "12~2월엔 장면에 눈이 내린다 (퇴근 모드면 집 지붕에도 쌓인다)",
+      "default": true
     }
   }
 }

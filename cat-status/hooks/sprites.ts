@@ -380,6 +380,31 @@ export const HOUSE = [
   '..WWWWWWDDW..'
 ]
 
+// 점심시간에 고양이 앞에 놓는 생선 (9x5, 손으로 그림). 한 시간 동안 통째 → 반 → 뼈. 머리가 고양이 쪽(왼쪽)
+export const FISH = {
+  full: [
+    '..ffff..q',
+    '.ffffffqq',
+    'fEfffffq.',
+    '.ffffffqq',
+    '..ffff..q'
+  ],
+  half: [
+    '....ff..q',
+    '.u.ufffqq',
+    'uuuuuffq.',
+    '.u.ufffqq',
+    '....ff..q'
+  ],
+  bone: [
+    '.u.u.u..u',
+    'uu.u.u.uu',
+    'u.uuuuuu.',
+    'uu.u.u.uu',
+    '.u.u.u..u'
+  ]
+}
+
 export const PALETTE: Record<string, string> = {
   'L': '#ffb489',
   'B': '#f2895e',
@@ -395,7 +420,10 @@ export const PALETTE: Record<string, string> = {
   'o': '#d99a2b',
   'R': '#c792ea',
   'W': '#d6deeb',
-  'G': '#1d3b53'
+  'G': '#1d3b53',
+  'f': '#8fc1e3',
+  'q': '#5d8fc4',
+  'u': '#e6dfcc'
 }
 
 export const FX: Record<string, string[]> = {
@@ -430,5 +458,11 @@ export const FX: Record<string, string[]> = {
     '#',
     '.',
     '#'
+  ],
+  'heart': [
+    '##.##',
+    '#####',
+    '.###.',
+    '..#..'
   ]
 }
