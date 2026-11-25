@@ -10,7 +10,7 @@ import type { Look, Scene } from './scene'
 // Claude 가 일하는 동안 쥐가 도망가고 고양이가 쫓는다. 최근 도구 호출이 많을수록 빨라진다.
 // 일을 마치면 고양이가 쥐를 덮친다: 답을 마쳤으면 잡고, 멈추거나 오류로 끝나면 놓친다.
 // 쉬는 동안은 고양이는 식빵, 쥐는 치즈를 먹는다. 점심시간엔 고양이가 생선을 먹고, 겨울엔 눈이 온다.
-// /cat 치즈·고등어·턱시도·까망·흰둥이 로 털색을 고른다.
+// /cat 치즈·고등어·턱시도·까망·흰둥이·삼색이 로 털색을 고른다.
 // 터미널에서는 statusline.js 가 같은 일을 하므로 그리지 않는다.
 const C = {
   blue: '#82aaff',
@@ -51,8 +51,15 @@ const blank = (v: unknown) => typeof v === 'string' && v.trim() === ''
 const SIZES: CatSize[] = ['normal', 'big', 'off']
 const SIZE_NAME: Record<CatSize, string> = { normal: '보통', big: '크게', off: '숨김' }
 const MODE_NAME: Record<CatMode, string> = { classic: '기본 표시', home: '퇴근 모드' }
-const COATS: Coat[] = ['cheese', 'tabby', 'tuxedo', 'black', 'white']
-const COAT_NAME: Record<Coat, string> = { cheese: '치즈', tabby: '고등어', tuxedo: '턱시도', black: '까망', white: '흰둥이' }
+const COATS: Coat[] = ['cheese', 'tabby', 'tuxedo', 'black', 'white', 'calico']
+const COAT_NAME: Record<Coat, string> = {
+  cheese: '치즈',
+  tabby: '고등어',
+  tuxedo: '턱시도',
+  black: '까망',
+  white: '흰둥이',
+  calico: '삼색이',
+}
 // /cat 뒤에 쓰는 털색 이름 (한글, 영어)
 const COAT_WORD = new Map<string, Coat>([
   ['cheese', 'cheese'], ['치즈', 'cheese'],
@@ -60,6 +67,7 @@ const COAT_WORD = new Map<string, Coat>([
   ['tuxedo', 'tuxedo'], ['턱시도', 'tuxedo'],
   ['black', 'black'], ['까망', 'black'], ['검정', 'black'],
   ['white', 'white'], ['흰둥이', 'white'], ['하양', 'white'],
+  ['calico', 'calico'], ['삼색', 'calico'], ['삼색이', 'calico'],
 ])
 const SCALE: Record<CatSize, number> = { normal: 2, big: 3, off: 0 } // 픽셀 아트라 정수 배율
 const PX_PER_CELL = 8.4 // 데스크탑 상태줄 한 칸 ≈ 8.4px (너비 계산용 어림값)
@@ -152,7 +160,7 @@ export const register: Register = (on, options) => {
     await $.command.register({
       name: 'cat',
       description:
-        '상태줄 고양이: 크기 보통 → 크게 → 숨김 (/cat big, /cat normal, /cat off). /cat 치즈·고등어·턱시도·까망·흰둥이 는 털색, /cat home 은 퇴근 모드, /cat classic 은 기본 표시',
+        '상태줄 고양이: 크기 보통 → 크게 → 숨김 (/cat big, /cat normal, /cat off). /cat 치즈·고등어·턱시도·까망·흰둥이·삼색이 는 털색, /cat home 은 퇴근 모드, /cat classic 은 기본 표시',
     })
     await measure($)
     $.clock.every(60_000, () => void update($, tick, n => n + 1))
@@ -188,7 +196,7 @@ export const register: Register = (on, options) => {
       : undefined
     if (!pick) {
       return {
-        text: '쓰는 법: /cat (크기 돌아가며 바꾸기), /cat big, /cat normal, /cat off, /cat 치즈·고등어·턱시도·까망·흰둥이 (털색), /cat home (퇴근 모드), /cat classic (기본 표시)',
+        text: '쓰는 법: /cat (크기 돌아가며 바꾸기), /cat big, /cat normal, /cat off, /cat 치즈·고등어·턱시도·까망·흰둥이·삼색이 (털색), /cat home (퇴근 모드), /cat classic (기본 표시)',
       }
     }
     await update($, size, () => pick)

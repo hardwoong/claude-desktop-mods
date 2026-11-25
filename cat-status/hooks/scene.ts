@@ -37,6 +37,61 @@ const COATS: Record<Coat, Record<string, string>> = {
   tuxedo: { L: '#4d5370', B: '#30344a', D: '#1d2030', C: '#eef1f6', E: '#ffd166' },
   black: { L: '#4d5370', B: '#30344a', D: '#1d2030', C: '#3b4058', E: '#ffd166' },
   white: { L: '#ffffff', B: '#edf0f5', D: '#b3bccb', C: '#ffffff' },
+  // 삼색이: 주황 얼룩은 원래 L B D, 흰 바탕은 1 2 3, 검정 얼룩은 4 5 6 (calico() 가 칸마다 키를 바꾼다)
+  calico: { 1: '#ffffff', 2: '#f3efe8', 3: '#c8c1b6', 4: '#4d5370', 5: '#30344a', 6: '#1d2030', C: '#ffffff' },
+}
+
+// 삼색이 얼룩: 프레임 안 상대 위치(u 가로, v 세로)로 칸마다 정해서 자세가 바뀌어도 같은 자리에 붙어 있다.
+// 흰 바탕에 엉덩이와 꼬리는 주황, 등은 큰 검정 얼룩 옆에 작은 주황, 머리는 주황에 귀 하나가 검정
+const blob = (u: number, v: number, cx: number, cy: number, rx: number, ry: number) =>
+  ((u - cx) / rx) ** 2 + ((v - cy) / ry) ** 2 <= 1
+const PATCH_KEY = {
+  white: { L: '1', B: '2', D: '3' },
+  black: { L: '4', B: '5', D: '6' },
+  orange: { L: 'L', B: 'B', D: 'D' },
+} as const
+function calico(f: string[]): string[] {
+  let x0 = Infinity
+  let x1 = -1
+  let y0 = Infinity
+  let y1 = -1
+  f.forEach((r, y) => {
+    for (let x = 0; x < r.length; x++) {
+      if (r.charAt(x) === '.') continue
+      x0 = Math.min(x0, x)
+      x1 = Math.max(x1, x)
+      y0 = Math.min(y0, y)
+      y1 = Math.max(y1, y)
+    }
+  })
+  return f.map((r, y) =>
+    [...r]
+      .map((k, x) => {
+        if (k !== 'L' && k !== 'B' && k !== 'D') return k
+        const u = (x - x0) / Math.max(1, x1 - x0)
+        const v = (y - y0) / Math.max(1, y1 - y0)
+        const patch = blob(u, v, 0.14, 0.02, 0.2, 0.75)
+          ? 'orange'
+          : blob(u, v, 0.47, 0, 0.17, 0.7)
+            ? 'black'
+            : blob(u, v, 0.63, 0.04, 0.07, 0.45)
+              ? 'orange'
+              : blob(u, v, 0.84, 0, 0.06, 0.22)
+                ? 'black'
+                : blob(u, v, 0.93, 0, 0.14, 0.42)
+                  ? 'orange'
+                  : 'white'
+        return PATCH_KEY[patch][k]
+      })
+      .join(''),
+  )
+}
+
+// 털색을 입힌 고양이 프레임들
+type Cat = { run: string[][]; loaf: { open: string[][]; closed: string[][]; happy: string[][] } }
+const furOf = (coat: Coat): Cat => {
+  const fur = (frames: string[][]) => (coat === 'calico' ? frames.map(calico) : frames)
+  return { run: fur(CAT_RUN), loaf: { open: fur(CAT_LOAF.open), closed: fur(CAT_LOAF.closed), happy: fur(CAT_LOAF.happy) } }
 }
 
 // 가로로 이어진 같은 색 칸을 사각형 하나로 묶어 색마다 path 하나
@@ -111,7 +166,7 @@ const showing = (from: number, to?: number) =>
   (from <= 0 ? '0%{opacity:1}' : `0%{opacity:0}${pc(from)}{opacity:0}${pc(from + 0.005)}{opacity:1}`) +
   (to === undefined ? '100%{opacity:1}' : `${pc(to)}{opacity:1}${pc(to + 0.005)}{opacity:0}100%{opacity:0}`)
 
-function pounce(ok: boolean, k: string, pal: Record<string, string>): { css: string; body: string } {
+function pounce(ok: boolean, k: string, cat: Cat, pal: Record<string, string>): { css: string; body: string } {
   const once = (name: string, frames: string) =>
     `.${k}${name}{animation:${k}${name} ${TL}s linear 1 forwards}@keyframes ${k}${name}{${frames}}`
   const g = (name: string, inner: string) => `<g class="${k}${name}">${inner}</g>`
@@ -124,15 +179,15 @@ function pounce(ok: boolean, k: string, pal: Record<string, string>): { css: str
     `0%{opacity:1;${tr(0, 0)}}${pc(0.1)}{${tr(3, -2)}}${pc(0.2)}{${tr(6, -3)}}${pc(0.3)}{${tr(9, -2)}}` +
       `${pc(0.4)}{opacity:1;${tr(LEAP, 0)}}${pc(0.405)}{opacity:0}100%{opacity:0;${tr(LEAP, 0)}}`,
   )
-  body += g('a', paths(CAT_RUN[0] ?? [], 0, pal))
+  body += g('a', paths(cat.run[0] ?? [], 0, pal))
 
   // 고양이 2: 내려앉아 식빵 (0.4 ~ 1.9초). 잡았으면 웃는 눈, 놓쳤으면 땀
-  const sit = cycle(ok ? CAT_LOAF.happy : CAT_LOAF.open, 1.6, LEAP, `${k}s`, pal)
+  const sit = cycle(ok ? cat.loaf.happy : cat.loaf.open, 1.6, LEAP, `${k}s`, pal)
   css += sit.css + once('b', showing(0.4, 1.9))
   body += g('b', sit.gs)
 
   // 고양이 3: 뒤돌아 제자리로 (1.9 ~ 2.6초). 좌우를 뒤집은 달리기
-  const back = cycle(CAT_RUN, DUR.run, 0, `${k}w`, pal)
+  const back = cycle(cat.run, DUR.run, 0, `${k}w`, pal)
   css +=
     back.css +
     once(
@@ -143,7 +198,7 @@ function pounce(ok: boolean, k: string, pal: Record<string, string>): { css: str
   body += g('c', `<g transform="translate(32 0) scale(-1 1)">${back.gs}</g>`)
 
   // 고양이 4: 쉬는 식빵 (2.6초부터). '쉬는 중' 장면과 똑같다
-  const rest = cycle(CAT_LOAF.open, 3, 0, 'c', pal)
+  const rest = cycle(cat.loaf.open, 3, 0, 'c', pal)
   css += rest.css + once('d', showing(2.6))
   body += g('d', rest.gs)
 
@@ -213,12 +268,14 @@ const snowyRoof = (rows: string[]) =>
   })
 
 export function sceneSvg(scene: Scene, scale: number, look: Look = {}): string {
-  const pal = { ...PALETTE, ...COATS[look.coat ?? 'cheese'] }
+  const coat = look.coat ?? 'cheese'
+  const pal = { ...PALETTE, ...COATS[coat] }
+  const furred = furOf(coat)
   let css = ''
   let body = ''
   if (scene === 'trot' || scene === 'run' || scene === 'sprint') {
     const T = DUR[scene]
-    const cat = cycle(CAT_RUN, T, 0, 'c', pal)
+    const cat = cycle(furred.run, T, 0, 'c', pal)
     const mouse = cycle(MOUSE_RUN, T * 0.5, MOUSE_X, 'm')
     css +=
       cat.css +
@@ -237,18 +294,18 @@ export function sceneSvg(scene: Scene, scale: number, look: Look = {}): string {
     const drop = look.sweat ? fx('drop', 21, 0, '#7fdbca', 'sw') : ''
     body = lines + puffs + `<g class="cc">${cat.gs}${drop}</g><g class="mm">${mouse.gs}</g>`
   } else if (scene === 'catch' || scene === 'miss') {
-    const p = pounce(scene === 'catch', look.token ?? 'k', pal)
+    const p = pounce(scene === 'catch', look.token ?? 'k', furred, pal)
     css += p.css
     body = p.body
   } else if (scene === 'lunch') {
     // 점심: 고양이는 웃는 눈으로 생선을 냠냠(숨이 빨라진다), 쥐는 치즈
-    const loaf = cycle(CAT_LOAF.happy, 1.2, 0, 'c', pal)
+    const loaf = cycle(furred.loaf.happy, 1.2, 0, 'c', pal)
     const fish = FISH[(['full', 'half', 'bone'] as const)[look.meal ?? 0]]
     css += loaf.css + NIBBLE
     body = loaf.gs + paths(ground(fish), 28) + nibbler()
   } else {
     const eyes = scene === 'sleep' ? 'closed' : scene === 'happy' ? 'happy' : 'open'
-    const loaf = cycle(CAT_LOAF[eyes], scene === 'sleep' ? 4 : 3, 0, 'c', pal)
+    const loaf = cycle(furred.loaf[eyes], scene === 'sleep' ? 4 : 3, 0, 'c', pal)
     css += loaf.css
     let mouse: string
     if (scene === 'sleep') {

@@ -336,3 +336,16 @@ test('seasonal: false keeps the snow away', { options: { seasonal: false } }, as
   expect((await sceneOf(ui)).source.includes('class="sn"')).toBe(false)
   await ui.unmount()
 })
+
+test('/cat 삼색이: white with orange and black patches', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('store.set', () => ({ value: undefined }))
+  const said = await $.command.run(cat('삼색이'))
+  expect(said.text).toBe('고양이 털색: 삼색이')
+  const ui = await $.ui.mount(band(120, false))
+  const source = (await sceneOf(ui)).source
+  expect(source.includes('#f3efe8')).toBe(true) // 흰 바탕
+  expect(source.includes('#f2895e')).toBe(true) // 주황 얼룩
+  expect(source.includes('#30344a')).toBe(true) // 검정 얼룩
+  await ui.unmount()
+})
