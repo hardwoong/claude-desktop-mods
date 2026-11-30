@@ -70,7 +70,7 @@ const COAT_WORD = new Map<string, Coat>([
   ['calico', 'calico'], ['삼색', 'calico'], ['삼색이', 'calico'],
 ])
 const SCALE: Record<CatSize, number> = { normal: 2, big: 3, off: 0 } // 픽셀 아트라 정수 배율
-const PX_PER_CELL = 8.4 // 데스크탑 상태줄 한 칸 ≈ 8.4px (너비 계산용 어림값)
+const PX_PER_CELL = 9 // 데스크탑 상태줄 한 칸 ≈ 9px (너비 계산용 어림값, 실제 화면에 맞춤)
 const PACE_WINDOW = 20_000 // 최근 20초 동안의 도구 호출 수로 빠르기를 정한다
 const POUNCE_MS = 4_000 // 턴이 끝나고 덮치기 장면을 보여 주는 시간 (장면 3초 + 여유)
 
@@ -92,6 +92,22 @@ const level = (p: number) => (p >= 80 ? C.red : p >= 50 ? C.yellow : C.green)
 const isSize = (v: unknown): v is CatSize => v === 'normal' || v === 'big' || v === 'off'
 const isMode = (v: unknown): v is CatMode => v === 'classic' || v === 'home'
 const isCoat = (v: unknown): v is Coat => COATS.includes(v as Coat)
+
+// 한도 한 줄: 5h 23% ↻화 14:00, 1w 44% ↻수 08:00 (다른 창은 이름 그대로)
+const LIMIT_NAME = new Map([
+  ['five_hour', '5h'],
+  ['seven_day', '1w'],
+])
+const limitText = (ls: readonly Limit[]) =>
+  ls.length === 0
+    ? '없음'
+    : ls
+        .map(l => {
+          const t = l.resetsAt ? local(Date.parse(l.resetsAt)) : undefined
+          const reset = t ? ` ↻${DAYS[t.getUTCDay()]} ${two(t.getUTCHours())}:${two(t.getUTCMinutes())}` : ''
+          return `${LIMIT_NAME.get(l.kind) ?? l.kind} ${Math.round(l.percentUsed)}%${reset}`
+        })
+        .join(', ')
 
 // 최근 도구 호출 시각들 (모듈 변수: 다시 불러오면 비워진다)
 let calls: number[] = []
@@ -160,7 +176,7 @@ export const register: Register = (on, options) => {
     await $.command.register({
       name: 'cat',
       description:
-        '상태줄 고양이: 크기 보통 → 크게 → 숨김 (/cat big, /cat normal, /cat off). /cat 치즈·고등어·턱시도·까망·흰둥이·삼색이 는 털색, /cat home 은 퇴근 모드, /cat classic 은 기본 표시',
+        '상태줄 고양이: 크기 보통 → 크게 → 숨김 (/cat big, /cat normal, /cat off). /cat 치즈·고등어·턱시도·까망·흰둥이·삼색이 는 털색, /cat home 은 퇴근 모드, /cat classic 은 기본 표시, /cat 한도 는 5h·1w 한도 확인',
     })
     await measure($)
     $.clock.every(60_000, () => void update($, tick, n => n + 1))
@@ -174,6 +190,16 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: 'cat' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
+    if (arg === '한도' || arg === 'usage' || arg === 'limits') {
+      // 상태줄에 5h/1w 가 안 보일 때 확인용: 지금 읽은 한도와 상태줄이 쓰고 있는 한도
+      const fresh = (await $.session.usage()).rateLimits
+      const shown = (await read($, usage)).limits
+      const why =
+        fresh.length === 0 && shown.length === 0
+          ? '. 한도 정보가 아직 없어요: 구독(Pro, Max) 계정이 아니거나, 이 세션에서 Claude 의 첫 답을 받기 전이면 비어 있어요'
+          : ''
+      return { text: `한도: ${limitText(fresh)} (상태줄: ${limitText(shown)})${why}` }
+    }
     const look: CatMode | undefined =
       arg === 'home' || arg === '퇴근' ? 'home' : arg === 'classic' || arg === '기본' ? 'classic' : undefined
     if (look) {
@@ -196,7 +222,7 @@ export const register: Register = (on, options) => {
       : undefined
     if (!pick) {
       return {
-        text: '쓰는 법: /cat (크기 돌아가며 바꾸기), /cat big, /cat normal, /cat off, /cat 치즈·고등어·턱시도·까망·흰둥이·삼색이 (털색), /cat home (퇴근 모드), /cat classic (기본 표시)',
+        text: '쓰는 법: /cat (크기 돌아가며 바꾸기), /cat big, /cat normal, /cat off, /cat 치즈·고등어·턱시도·까망·흰둥이·삼색이 (털색), /cat home (퇴근 모드), /cat classic (기본 표시), /cat 한도 (5h·1w 한도 확인)',
       }
     }
     await update($, size, () => pick)
@@ -236,9 +262,14 @@ export const register: Register = (on, options) => {
   }).catch(($, e, next) => next(e))
 
   on('session.measure', async ($, e, next) => {
-    await update($, usage, () => ({
+    const now = await $.clock.now()
+    await update($, usage, prev => ({
       ctx: e.context.percent,
-      limits: e.rateLimits.map(r => ({ kind: r.kind, percentUsed: r.percentUsed, resetsAt: r.resetsAt })),
+      // 한도를 알려 주지 않은 응답 뒤엔 창이 비어서 올 수 있다: 초기화 시각 전까지는 마지막으로 읽은 값을 둔다
+      limits:
+        e.rateLimits.length > 0
+          ? e.rateLimits.map(r => ({ kind: r.kind, percentUsed: r.percentUsed, resetsAt: r.resetsAt }))
+          : prev.limits.filter(l => l.resetsAt !== undefined && Date.parse(l.resetsAt) > now),
     }))
     return next(e)
   })
@@ -289,11 +320,11 @@ export const register: Register = (on, options) => {
       : pct !== undefined && pct >= 50 ? 'sleep' : almostDone ? 'happy' : 'rest'
     const sweat = e.props.isWorking && pct !== undefined && pct >= 80
 
-    // 좁아지면 덜 중요한 것부터 뺀다: 초기화 시각 → 막대 → (퇴근 모드의) 집까지 가는 길 → 고양이
+    // 좁아지면 덜 중요한 것부터 뺀다: 막대 → (퇴근 모드의) 집까지 가는 길 → 초기화 시각 → 고양이
     type Fit = { reset: boolean; bars: boolean; cat: boolean; track: boolean }
     const scale = SCALE[catSize]
     const cells = (w: number) => Math.ceil((w * scale) / PX_PER_CELL) + 1
-    const BAR = 9
+    const BAR = 8 // 60px 막대 + 사이 한 칸
     const need = (f: Fit) => {
       const items: number[] = []
       if (f.cat) items.push(cells(f.track ? HOME_W : SCENE_W))
@@ -306,7 +337,8 @@ export const register: Register = (on, options) => {
     const hasCat = catSize !== 'off'
     const steps: Fit[] = [
       { reset: true, bars: true, cat: hasCat, track: onTrack },
-      { reset: false, bars: true, cat: hasCat, track: onTrack },
+      { reset: true, bars: false, cat: hasCat, track: onTrack },
+      { reset: true, bars: false, cat: hasCat, track: false },
       { reset: false, bars: false, cat: hasCat, track: onTrack },
       { reset: false, bars: false, cat: hasCat, track: false },
     ]

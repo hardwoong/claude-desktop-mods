@@ -349,3 +349,28 @@ test('/cat 삼색이: white with orange and black patches', async ($, on) => {
   expect(source.includes('#30344a')).toBe(true) // 검정 얼룩
   await ui.unmount()
 })
+
+// ---- 5h/1w 한도 ----
+
+test('/cat 한도 reads the 5h and weekly windows, and says why when there are none', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  let windows = [{ kind: 'five_hour', percentUsed: 23, resetsAt: '2026-11-24T05:00:00Z' }]
+  on('session.usage', () => ({ value: { startedAt: 0, context: { window: 200_000 }, rateLimits: windows } }))
+  let said = await $.command.run(cat('한도'))
+  expect(said.text).toBe('한도: 5h 23% ↻화 14:00 (상태줄: 없음)')
+  windows = []
+  said = await $.command.run(cat('한도'))
+  expect(said.text.includes('한도 정보가 아직 없어요')).toBe(true)
+})
+
+test('a reading without windows keeps the last 5h and weekly numbers until they reset', async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('session.measure', (_, e) => ({ changed: e.changed }))
+  const context = { window: 200_000, percent: 21 }
+  const week = { kind: 'seven_day', percentUsed: 44, resetsAt: '2026-11-25T23:00:00Z' }
+  await $.session.measure({ context, rateLimits: [week], changed: ['context', 'rateLimits'] })
+  await $.session.measure({ context, rateLimits: [], changed: ['rateLimits'] })
+  const ui = await $.ui.mount(band(120, false))
+  expect((await dayText(ui)).includes('44%')).toBe(true)
+  await ui.unmount()
+})
