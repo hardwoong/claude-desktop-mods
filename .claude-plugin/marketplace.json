@@ -5,6 +5,7 @@
   "plugins": [
     { "name": "memo-pane", "source": "./memo-pane", "description": "Daily memo side pane with date navigation & auto-save (/memo)" },
     { "name": "night-owl-look", "source": "./night-owl-look", "description": "Night Owl (dark) and Light Owl (light) theme for Claude Desktop" },
-    { "name": "cat-status", "source": "./cat-status", "description": "Animated pixel-art cat & mouse status bar with context %, workday progress, and 5h/1w rate limits (/cat)" }
+    { "name": "cat-status", "source": "./cat-status", "description": "Animated pixel-art cat & mouse status bar with context %, workday progress, and 5h/1w rate limits (/cat)" },
+    { "name": "asap-usage-max", "source": "./asap-usage-max", "description": "Usage-reactive backdrop themes driven by max(5h, weekly) usage, defaulting to water without the duplicate status bar (/asap-usage)" }
   ]
 }

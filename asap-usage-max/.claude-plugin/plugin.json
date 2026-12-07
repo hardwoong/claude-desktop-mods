@@ -1,0 +1,10 @@
+{
+  "name": "asap-usage-max",
+  "version": "0.2.0",
+  "description": "Usage-reactive backdrop themes (water, seoul, xmas, snow, kakao, apple) driven by max(5h, weekly) usage, defaulting to water without the duplicate status bar (/asap-usage). Forked from aiasapkr/ASAP-Lab (MIT).",
+  "author": {
+    "name": "hardwoong",
+    "url": "https://github.com/hardwoong"
+  },
+  "license": "MIT"
+}

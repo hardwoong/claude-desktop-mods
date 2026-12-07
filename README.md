@@ -17,6 +17,7 @@
 | **`cat-status`** | `/cat` | Animated pixel-art cat & mouse above the prompt with context %, workday progress (or commute countdown), and 5h / 1w rate-limit usage & reset timers. |
 | **`memo-pane`** | `/memo` | Side pane for daily notes (`<memoRoot>/YY/MM/YYMMDD.txt`) with ◀ ▶ date navigation and debounced auto-save. |
 | **`night-owl-look`** | *(auto)* | Applies a Night Owl (dark) and Light Owl (light) color palette to Claude Desktop. |
+| **`asap-usage-max`** | `/asap-usage` | Usage-reactive backdrop themes (`water`, `seoul`, `xmas`, `snow`, `kakao`, `apple`) using `max(5h, weekly)` usage, defaulting to `water` with no duplicate status bar above `cat-status`. Adapted from [`aiasapkr/ASAP-Lab`](https://github.com/aiasapkr/ASAP-Lab/tree/main/claude-code-asap-usage) (MIT). |
 
 ---
 
@@ -28,6 +29,7 @@
 /plugin install cat-status --marketplace hardwoong/claude-desktop-mods
 /plugin install memo-pane --marketplace hardwoong/claude-desktop-mods
 /plugin install night-owl-look --marketplace hardwoong/claude-desktop-mods
+/plugin install asap-usage-max --marketplace hardwoong/claude-desktop-mods
 ```
 
 ### From your shell
@@ -36,6 +38,7 @@
 claude plugin install cat-status --marketplace hardwoong/claude-desktop-mods
 claude plugin install memo-pane --marketplace hardwoong/claude-desktop-mods
 claude plugin install night-owl-look --marketplace hardwoong/claude-desktop-mods
+claude plugin install asap-usage-max --marketplace hardwoong/claude-desktop-mods
 ```
 
 ### In Claude Desktop
@@ -143,4 +146,4 @@ Contributions are welcome! Want to add a new cat coat (e.g., Siamese, Russian Bl
 
 ## License
 
-[MIT](LICENSE). Note: `night-owl-look/hooks/make-colors.js` and `make-colors.d.ts` are copied verbatim from Claude Code's `plugin-authoring` helper utilities and are excluded from this repository's MIT license.
+[MIT](LICENSE). Note: `night-owl-look/hooks/make-colors.js`, `asap-usage-max/hooks/make-colors.js`, and their `.d.ts` files are copied verbatim from Claude Code's `plugin-authoring` helper utilities and are excluded from this repository's MIT license. `asap-usage-max` is adapted from [`aiasapkr/ASAP-Lab`](https://github.com/aiasapkr/ASAP-Lab) (Copyright (c) 2026 ASAP, MIT; see [`asap-usage-max/LICENSE`](asap-usage-max/LICENSE)).

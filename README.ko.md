@@ -14,6 +14,7 @@ Claude 데스크탑(Code 탭)용 mod 모음.
 | --- | --- |
 | `memo-pane` | `/memo` 로 채팅 옆 메모 패널을 연다. 오늘 날짜 파일 `<메모 폴더>/YY/MM/YYMMDD.txt` 를 열고, 쓰면 자동 저장. ◀ ▶ 로 날짜 이동 |
 | `night-owl-look` | 앱 색을 Night Owl 배색으로 바꾼다 (라이트 모드는 Light Owl 계열) |
+| `asap-usage-max` | [`aiasapkr/ASAP-Lab`](https://github.com/aiasapkr/ASAP-Lab/tree/main/claude-code-asap-usage)(MIT)의 `asap-usage`를 `cat-status`와 함께 쓰기 좋게 다듬은 버전. 어항(`water`)·서울(`seoul`)·크리스마스(`xmas`)·눈(`snow`) 배경이 **5시간·주간 중 더 많이 찬 값**에 맞춰 바뀌고, 기본 테마는 `water`, 중복 인포바는 숨긴다 (`/asap-usage`) |
 | `cat-status` | 입력창 위 한 줄에 도트 고양이와 쥐, 컨텍스트 %, 하루 진행률, 5h/1w 사용량을 보여 준다. Claude 가 일하는 동안 쥐가 도망가고 고양이가 쫓으며, 최근 20초 동안 도구를 많이 부를수록 빨라진다(살금살금 → 쫓기 → 전력 질주). 쉬는 동안은 고양이는 식빵, 쥐는 치즈를 오물오물. 컨텍스트 50% 이상이면 둘 다 졸고(zZ), 퇴근 30분 전엔 음표(♪), 컨텍스트 80% 이상에서 일하면 고양이가 땀을 흘린다. 고양이 질주 7프레임은 머이브리지 Plate 720(1887, 퍼블릭 도메인) 자세를 따랐고, 캐릭터는 새로 그린 것. `/cat` 으로 크기 보통 → 크게 → 숨김 (`/cat big`, `/cat normal`, `/cat off`). `/cat home` 으로 퇴근 모드를 켜면 컨텍스트도 막대로 보이고, 하루 진행률(⏳ %) 대신 🏠 퇴근까지 남은 시간(`6h 20m`, 한 시간 안쪽은 `20m`, 근무가 끝나면 `퇴근`)을 보여 준다. 근무일엔 고양이와 쥐가 하루 동안 오른쪽 끝 집으로 가고, 퇴근하면 집 창문에 불이 켜진다. `/cat classic` 으로 기본 표시로 돌아간다. Claude 가 일을 마치면 고양이가 쥐를 덮쳐 잡고(하트), Esc 로 멈추거나 오류로 끝나면 쥐가 뛰어올라 피한다(땀). 그러고는 뒤돌아 제자리로 와서 쉰다. 점심시간(기본 12~13시)엔 고양이가 생선을 먹고(통째 → 반 → 뼈), 12~2월엔 눈이 내린다(퇴근 모드면 집 지붕에도). `/cat 치즈`, `/cat 고등어`, `/cat 턱시도`, `/cat 까망`, `/cat 흰둥이`, `/cat 삼색이` 로 털색을 고른다 (영어 `cheese`, `tabby`, `tuxedo`, `black`, `white`, `calico` 도 된다). `/cat 한도` 는 5h·1w 사용량과 초기화 시각을 글로 알려 주고, 바가 좁으면 막대부터 빼고 초기화 시각(↻)을 남긴다. 터미널에서는 그리지 않는다 |
 
 ### 장면 & 털색 미리보기
@@ -35,6 +36,7 @@ Claude 데스크탑(Code 탭)용 mod 모음.
 ```text
 /plugin install memo-pane --marketplace hardwoong/claude-desktop-mods
 /plugin install night-owl-look --marketplace hardwoong/claude-desktop-mods
+/plugin install asap-usage-max --marketplace hardwoong/claude-desktop-mods
 /plugin install cat-status --marketplace hardwoong/claude-desktop-mods
 ```
 
@@ -43,6 +45,7 @@ Claude 데스크탑(Code 탭)용 mod 모음.
 ```bash
 claude plugin install memo-pane --marketplace hardwoong/claude-desktop-mods
 claude plugin install night-owl-look --marketplace hardwoong/claude-desktop-mods
+claude plugin install asap-usage-max --marketplace hardwoong/claude-desktop-mods
 claude plugin install cat-status --marketplace hardwoong/claude-desktop-mods
 ```
 
@@ -97,4 +100,4 @@ claude plugin test ./night-owl-look
 
 ## 라이선스
 
-[MIT](LICENSE). 단 `night-owl-look/hooks/make-colors.js` 와 `make-colors.d.ts` 는 Claude Code 의 mod 제작 도구(plugin-authoring)가 테마용으로 제공하는 파일을 그대로 복사한 것으로, 이 저장소의 MIT 라이선스 대상이 아니다.
+[MIT](LICENSE). 단 `night-owl-look/hooks/make-colors.js`, `asap-usage-max/hooks/make-colors.js` 와 각각의 `make-colors.d.ts` 는 Claude Code 의 mod 제작 도구(plugin-authoring)가 테마용으로 제공하는 파일을 그대로 복사한 것으로, 이 저장소의 MIT 라이선스 대상이 아니다. `asap-usage-max` 는 [`aiasapkr/ASAP-Lab`](https://github.com/aiasapkr/ASAP-Lab)(Copyright (c) 2026 ASAP, MIT; [`asap-usage-max/LICENSE`](asap-usage-max/LICENSE) 참고)을 바탕으로 수정했다.
