@@ -1,7 +1,7 @@
 {
   "name": "night-owl-look",
   "version": "0.2.0",
-  "description": "Claude 데스크탑 색을 터미널과 같은 Night Owl 배색으로 맞춘다",
+  "description": "Night Owl (dark) and Light Owl (light) color theme for Claude Desktop",
   "author": {
     "name": "hardwoong",
     "url": "https://github.com/hardwoong"

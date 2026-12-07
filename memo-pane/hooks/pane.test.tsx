@@ -89,3 +89,14 @@ test('another time zone can make it a different day', { options: { memoRoot: 'D:
   expect((await ui.find({ type: 'Text', text: /\.txt/ }))?.text).toContain('261123.txt')
   await ui.unmount()
 })
+
+test('locale: en renders English setup prompt and weekday label', { options: { locale: 'en' } }, async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('fs.exists', () => ({ value: false }))
+  await start($, on, { HOME: '/Users/me' })
+  const ui = await $.ui.mount(PANE)
+  expect((await ui.find({ type: 'Text', text: /Choose your memo folder/ })) !== undefined).toBe(true)
+  await ui.input({ key: 'memo-root', text: '~/notes' })
+  expect((await ui.find({ type: 'Text', text: /2026-11-24 \(Tue\)/ })) !== undefined).toBe(true)
+  await ui.unmount()
+})

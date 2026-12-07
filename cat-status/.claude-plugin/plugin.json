@@ -1,7 +1,7 @@
 {
   "name": "cat-status",
-  "version": "0.7.1",
-  "description": "입력창 위에 도트 고양이와 쥐(일할 때 추격전), 컨텍스트, 하루 진행률, 5h/1w 사용량을 보여 주는 상태줄",
+  "version": "0.8.0",
+  "description": "Animated pixel-art cat & mouse status bar above the Claude Desktop prompt with context %, workday progress, and 5h/1w rate limits",
   "author": {
     "name": "hardwoong",
     "url": "https://github.com/hardwoong"
@@ -23,8 +23,8 @@
     },
     "workDays": {
       "type": "string",
-      "title": "근무 요일",
-      "description": "하루 진행률을 보여 줄 요일 (예: 월화수목금, 월수금)",
+      "title": "Workdays / 근무 요일",
+      "description": "Days to show workday progress (e.g. Mon-Fri, Mon,Wed,Fri, or 월화수목금)",
       "default": "월화수목금"
     },
     "utcOffset": {
@@ -47,9 +47,15 @@
     },
     "seasonal": {
       "type": "boolean",
-      "title": "겨울 눈",
-      "description": "12~2월엔 장면에 눈이 내린다 (퇴근 모드면 집 지붕에도 쌓인다)",
+      "title": "Winter snow / 겨울 눈",
+      "description": "Snow falls in December–February (and piles on the house roof in home mode)",
       "default": true
+    },
+    "locale": {
+      "type": "string",
+      "title": "Language / 언어",
+      "description": "UI and command language: 'en' (English) or 'ko' (Korean)",
+      "default": "ko"
     }
   }
 }

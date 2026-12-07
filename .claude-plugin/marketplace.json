@@ -1,10 +1,10 @@
 {
-  "name": "claude-mods",
-  "description": "Claude 데스크탑(Code 탭)용 mod 모음: 메모 패널, Night Owl 테마, 고양이와 쥐 상태줄",
+  "name": "claude-desktop-mods",
+  "description": "Claude Desktop (Code tab) mods: animated pixel-art cat status bar, daily memo side pane, and Night Owl theme",
   "owner": { "name": "hardwoong", "url": "https://github.com/hardwoong" },
   "plugins": [
-    { "name": "memo-pane", "source": "./memo-pane", "description": "채팅 옆 날짜별 메모 패널 (/memo)" },
-    { "name": "night-owl-look", "source": "./night-owl-look", "description": "앱 색을 Night Owl 배색으로" },
-    { "name": "cat-status", "source": "./cat-status", "description": "입력창 위 고양이와 쥐 상태줄: 일할 때 추격전, 컨텍스트·하루 진행률·사용량" }
+    { "name": "memo-pane", "source": "./memo-pane", "description": "Daily memo side pane with date navigation & auto-save (/memo)" },
+    { "name": "night-owl-look", "source": "./night-owl-look", "description": "Night Owl (dark) and Light Owl (light) theme for Claude Desktop" },
+    { "name": "cat-status", "source": "./cat-status", "description": "Animated pixel-art cat & mouse status bar with context %, workday progress, and 5h/1w rate limits (/cat)" }
   ]
 }

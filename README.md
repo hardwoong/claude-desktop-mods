@@ -1,69 +1,146 @@
-# claude-mods
+# claude-desktop-mods
 
-Claude 데스크탑(Code 탭)용 mod 모음.
+**A curated plugin marketplace of UI mods for Claude Desktop (Code tab)** — an animated pixel-art cat & mouse status bar, a daily auto-saving memo side pane, and a Night Owl / Light Owl theme.
 
-| mod | 하는 일 |
+[English](README.md) · [한국어](README.ko.md)
+
+<p align="center">
+  <img src="docs/previews/hero-sprint.svg" alt="cat-status sprint status bar preview" />
+  <br />
+  <img src="docs/previews/hero-home-snow.svg" alt="cat-status home commute mode with winter snow" />
+</p>
+
+## Included Mods
+
+| Mod | Command | Description |
+| --- | --- | --- |
+| **`cat-status`** | `/cat` | Animated pixel-art cat & mouse above the prompt with context %, workday progress (or commute countdown), and 5h / 1w rate-limit usage & reset timers. |
+| **`memo-pane`** | `/memo` | Side pane for daily notes (`<memoRoot>/YY/MM/YYMMDD.txt`) with ◀ ▶ date navigation and debounced auto-save. |
+| **`night-owl-look`** | *(auto)* | Applies a Night Owl (dark) and Light Owl (light) color palette to Claude Desktop. |
+
+---
+
+## Quick Install
+
+### Inside Claude Code prompt
+
+```text
+/plugin install cat-status --marketplace hardwoong/claude-desktop-mods
+/plugin install memo-pane --marketplace hardwoong/claude-desktop-mods
+/plugin install night-owl-look --marketplace hardwoong/claude-desktop-mods
+```
+
+### From your shell
+
+```bash
+claude plugin install cat-status --marketplace hardwoong/claude-desktop-mods
+claude plugin install memo-pane --marketplace hardwoong/claude-desktop-mods
+claude plugin install night-owl-look --marketplace hardwoong/claude-desktop-mods
+```
+
+### In Claude Desktop
+
+Click **`+`** next to the prompt input → **Plugins** → **Add marketplace** → enter `hardwoong/claude-desktop-mods` → **Add plugin**.
+
+---
+
+## `cat-status` Showcase
+
+While Claude works, the cat chases the mouse across the status bar — speeding up from **prowling → chasing → sprinting** based on recent tool call activity (last 20s). When a turn completes, the cat pounces and catches the mouse with a heart; if interrupted or errored, the mouse leaps away.
+
+The 7-frame cat sprint animation is modeled on Eadweard Muybridge's *Animal Locomotion* Plate 720 (1887, public domain), with custom pixel-art characters drawn specifically for this mod.
+
+### Dynamic Scenes
+
+| High activity + 80% context | Lunchtime (12:00–13:00) | 50%+ context (idle) | 30m before clock-out |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/previews/scene-sprint.svg" alt="Sprint with sweat" /> | <img src="docs/previews/scene-lunch.svg" alt="Lunch fish" /> | <img src="docs/previews/scene-sleep.svg" alt="Sleeping" /> | <img src="docs/previews/scene-happy.svg" alt="Almost off work" /> |
+
+- **Commute mode (`/cat home`)**: Displays a progress bar for context, switches workday `%` to remaining time (`6h 20m` → `20m` → `Off`), and moves the cat & mouse toward a cozy house whose window lights up at clock-out.
+- **Seasonal snow**: From December through February, snow gently falls across the scene and piles on the house roof in commute mode.
+- **Responsive layout**: Automatically drops progress bars, track, and reset times first on narrow windows so key numbers stay readable. Does not render in terminal mode so your terminal statusline stays untouched.
+
+### 6 Cat Coats
+
+| `/cat cheese` | `/cat tabby` | `/cat tuxedo` |
+| :---: | :---: | :---: |
+| <img src="docs/previews/coat-cheese.svg" alt="Cheese coat" /> | <img src="docs/previews/coat-tabby.svg" alt="Tabby coat" /> | <img src="docs/previews/coat-tuxedo.svg" alt="Tuxedo coat" /> |
+| **`/cat black`** | **`/cat white`** | **`/cat calico`** |
+| <img src="docs/previews/coat-black.svg" alt="Black coat" /> | <img src="docs/previews/coat-white.svg" alt="White coat" /> | <img src="docs/previews/coat-calico.svg" alt="Calico coat" /> |
+
+### `/cat` Commands
+
+| Command | Effect |
 | --- | --- |
-| `memo-pane` | `/memo` 로 채팅 옆 메모 패널을 연다. 오늘 날짜 파일 `<메모 폴더>/YY/MM/YYMMDD.txt` 를 열고, 쓰면 자동 저장. ◀ ▶ 로 날짜 이동 |
-| `night-owl-look` | 앱 색을 Night Owl 배색으로 바꾼다 (라이트 모드는 Light Owl 계열) |
-| `cat-status` | 입력창 위 한 줄에 도트 고양이와 쥐, 컨텍스트 %, 하루 진행률, 5h/1w 사용량을 보여 준다. Claude 가 일하는 동안 쥐가 도망가고 고양이가 쫓으며, 최근 20초 동안 도구를 많이 부를수록 빨라진다(살금살금 → 쫓기 → 전력 질주). 쉬는 동안은 고양이는 식빵, 쥐는 치즈를 오물오물. 컨텍스트 50% 이상이면 둘 다 졸고(zZ), 퇴근 30분 전엔 음표(♪), 컨텍스트 80% 이상에서 일하면 고양이가 땀을 흘린다. 고양이 질주 7프레임은 머이브리지 Plate 720(1887, 퍼블릭 도메인) 자세를 따랐고, 캐릭터는 새로 그린 것. `/cat` 으로 크기 보통 → 크게 → 숨김 (`/cat big`, `/cat normal`, `/cat off`). `/cat home` 으로 퇴근 모드를 켜면 컨텍스트도 막대로 보이고, 하루 진행률(⏳ %) 대신 🏠 퇴근까지 남은 시간(`6h 20m`, 한 시간 안쪽은 `20m`, 근무가 끝나면 `퇴근`)을 보여 준다. 근무일엔 고양이와 쥐가 하루 동안 오른쪽 끝 집으로 가고, 퇴근하면 집 창문에 불이 켜진다. `/cat classic` 으로 기본 표시로 돌아간다. Claude 가 일을 마치면 고양이가 쥐를 덮쳐 잡고(하트), Esc 로 멈추거나 오류로 끝나면 쥐가 뛰어올라 피한다(땀). 그러고는 뒤돌아 제자리로 와서 쉰다. 점심시간(기본 12~13시)엔 고양이가 생선을 먹고(통째 → 반 → 뼈), 12~2월엔 눈이 내린다(퇴근 모드면 집 지붕에도). `/cat 치즈`, `/cat 고등어`, `/cat 턱시도`, `/cat 까망`, `/cat 흰둥이`, `/cat 삼색이` 로 털색을 고른다 (영어 `cheese`, `tabby`, `tuxedo`, `black`, `white`, `calico` 도 된다). `/cat 한도` 는 5h·1w 사용량과 초기화 시각을 글로 알려 주고, 바가 좁으면 막대부터 빼고 초기화 시각(↻)을 남긴다. 터미널에서는 그리지 않는다 |
+| `/cat` | Cycle size (`normal` → `big` → `off`) |
+| `/cat big` · `/cat normal` · `/cat off` | Set cat size explicitly |
+| `/cat cheese` · `tabby` · `tuxedo` · `black` · `white` · `calico` | Change coat color (also supports `orange`, `silver`, and Korean names) |
+| `/cat home` · `/cat classic` | Switch between commute mode and classic mode |
+| `/cat limits` | Inspect current 5h / 1w rate-limit usage and reset timestamps |
 
-## 설치
+---
 
-저장소가 비공개라면, 설치할 PC에 GitHub 인증이 먼저 있어야 한다 (`gh auth login` 후 `gh auth setup-git`, 또는 SSH 키).
+## Configuration
 
-터미널의 Claude Code 프롬프트에서:
-
-```
-/plugin install memo-pane --marketplace hardwoong/claude-mods
-/plugin install night-owl-look --marketplace hardwoong/claude-mods
-/plugin install cat-status --marketplace hardwoong/claude-mods
-```
-
-셸에서:
-
-```
-claude plugin install memo-pane --marketplace hardwoong/claude-mods
-claude plugin install night-owl-look --marketplace hardwoong/claude-mods
-claude plugin install cat-status --marketplace hardwoong/claude-mods
-```
-
-데스크탑 앱에서는: 입력창 옆 + → Plugins → Add marketplace 에 `hardwoong/claude-mods` → Add plugin.
-
-## 설정
-
-설치 직후에는 설정을 묻지 않을 수 있다 ("userConfig options not yet set"). 그대로 두면 아래 기본값으로 동작한다. 바꾸려면 터미널 Claude Code 의 `/config` 에서 고치거나, `~/.claude/settings.json` 의 `pluginConfigs` 에 적는다 (키는 `/plugin` 목록에 보이는 플러그인 이름, 예: `cat-status@claude-mods`. 마켓플레이스 대신 폴더 경로로 불러왔다면 `cat-status` 처럼 이름만). 바꾸면 mod 가 새 값으로 다시 불러와진다.
-
-| mod | 설정 | 기본값 | 설명 |
-| --- | --- | --- | --- |
-| `cat-status` | `workStart` | `08:00` | 근무 시작 시각 (HH:MM, 24시간제). 하루 진행률 0% |
-| `cat-status` | `workEnd` | `17:00` | 근무 끝 시각. 하루 진행률 100%, 30분 전부터 고양이가 신나 함 |
-| `cat-status` | `workDays` | `월화수목금` | 하루 진행률을 보여 줄 요일 (예: `월수금`) |
-| `cat-status` | `utcOffset` | `9` | 시간대 (UTC 기준 시차). 한국 9, 영국 0, 미국 동부 -5 |
-| `cat-status` | `lunchStart` | `12:00` | 점심 시작 시각. 근무일 이때부터 쉬는 고양이가 생선을 먹는다. 비우면 점심 장면을 끈다 |
-| `cat-status` | `lunchEnd` | `13:00` | 점심 끝 시각. 그동안 생선이 통째 → 반 → 뼈로 줄어든다 |
-| `cat-status` | `seasonal` | `true` | 12~2월엔 눈이 내린다 (퇴근 모드면 집 지붕에도 쌓인다). `false` 면 끈다 |
-| `memo-pane` | `memoRoot` | (비어 있음) | 메모 폴더. 비워 두면 `/memo` 를 처음 열 때 패널에서 묻는다 (아래) |
-| `memo-pane` | `utcOffset` | `9` | 오늘 날짜를 정하는 시간대 |
-
-예:
+All mods work out of the box with sensible defaults. To customize options (for example, switching UI language to English or setting your time zone and work hours), edit `~/.claude/settings.json` under `pluginConfigs` or run `/config` in Claude Code:
 
 ```json
-"pluginConfigs": {
-  "cat-status@claude-mods": { "options": { "workStart": "09:00", "workEnd": "18:00" } },
-  "memo-pane@claude-mods": { "options": { "memoRoot": "~/notes" } }
+{
+  "pluginConfigs": {
+    "cat-status@claude-desktop-mods": {
+      "options": {
+        "locale": "en",
+        "utcOffset": -5,
+        "workStart": "09:00",
+        "workEnd": "18:00",
+        "workDays": "Mon-Fri",
+        "lunchStart": "12:00",
+        "lunchEnd": "13:00",
+        "seasonal": true
+      }
+    },
+    "memo-pane@claude-desktop-mods": {
+      "options": {
+        "locale": "en",
+        "memoRoot": "~/notes",
+        "utcOffset": -5
+      }
+    }
+  }
 }
 ```
 
-잘못된 값(예: `25:99`)은 기본값으로 돌아간다. 근무 끝이 시작보다 빠른 밤샘 근무는 아직 지원하지 않는다.
+### Option Reference
 
-### 메모 폴더
+| Mod | Option | Default | Description |
+| --- | --- | --- | --- |
+| `cat-status` | `locale` | `"ko"` | UI & command language (`"en"` or `"ko"`) |
+| `cat-status` | `utcOffset` | `9` | UTC offset in hours (e.g. `9` KST/JST, `0` UTC, `-5` EST) |
+| `cat-status` | `workStart` | `"08:00"` | Workday start (`HH:MM`, 24-hour) |
+| `cat-status` | `workEnd` | `"17:00"` | Workday end (`HH:MM`, 24-hour); cat celebrates 30m prior |
+| `cat-status` | `workDays` | `"월화수목금"` | Active workdays (supports `"Mon-Fri"`, `"Mon,Wed,Fri"`, or Korean `"월화수목금"`) |
+| `cat-status` | `lunchStart` | `"12:00"` | Lunch start (`HH:MM`). Leave empty `""` to disable the fish scene |
+| `cat-status` | `lunchEnd` | `"13:00"` | Lunch end (`HH:MM`). Fish shrinks whole → half → bones |
+| `cat-status` | `seasonal` | `true` | Winter snow in December–February (`false` to disable) |
+| `memo-pane` | `locale` | `"ko"` | UI language (`"en"` or `"ko"`) |
+| `memo-pane` | `memoRoot` | `""` | Root directory for `YY/MM/YYMMDD.txt`. If empty, prompted on first `/memo` |
+| `memo-pane` | `utcOffset` | `9` | UTC offset for determining today's date |
 
-- `memoRoot` 를 비워 두면 `/memo` 를 처음 열 때 패널이 "메모 폴더를 정해 주세요" 하고 묻는다. 홈 폴더 아래 `memo` 가 제안값으로 들어 있고, Enter 로 정한다. 고른 폴더는 기억해 두었다가 다음 세션에도 쓴다. 패널 위쪽의 **폴더** 버튼으로 언제든 바꿀 수 있다.
-- `memoRoot` 를 설정했으면 그 폴더를 쓰고, 패널에서는 묻지 않는다.
-- `~` 는 홈 폴더 (Windows 는 `USERPROFILE`, macOS/Linux 는 `HOME`). `D:\notes\` 처럼 역슬래시로 적어도 된다.
-- 메모는 `<메모 폴더>/YY/MM/YYMMDD.txt` (예: `26/11/261124.txt`) 에 UTF-8, CRLF 줄바꿈으로 저장된다. 메모 폴더나 `YY/MM` 폴더가 없으면 처음 저장할 때 만들어진다.
+---
 
-## 라이선스
+## Development & Testing
 
-[MIT](LICENSE). 단 `night-owl-look/hooks/make-colors.js` 와 `make-colors.d.ts` 는 Claude Code 의 mod 제작 도구(plugin-authoring)가 테마용으로 제공하는 파일을 그대로 복사한 것으로, 이 저장소의 MIT 라이선스 대상이 아니다.
+Every mod includes unit tests powered by `claude plugin test` and manifest validation via `claude plugin validate`:
+
+```bash
+claude plugin validate .
+claude plugin test ./cat-status
+claude plugin test ./memo-pane
+claude plugin test ./night-owl-look
+```
+
+Contributions are welcome! Want to add a new cat coat (e.g., Siamese, Russian Blue, Scottish Fold), a new color theme, or another Claude Desktop mod? Check out [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE). Note: `night-owl-look/hooks/make-colors.js` and `make-colors.d.ts` are copied verbatim from Claude Code's `plugin-authoring` helper utilities and are excluded from this repository's MIT license.

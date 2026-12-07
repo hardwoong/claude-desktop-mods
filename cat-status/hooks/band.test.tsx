@@ -374,3 +374,41 @@ test('a reading without windows keeps the last 5h and weekly numbers until they 
   expect((await dayText(ui)).includes('44%')).toBe(true)
   await ui.unmount()
 })
+
+// ---- English locale & English workDays ----
+
+test('English workDays (Mon,Wed,Fri and Mon-Fri) parse properly', { options: { workDays: 'Mon,Wed,Fri' } }, async ($, on) => {
+  on('clock.now', () => ({ value: NOW })) // Tuesday
+  const ui = await $.ui.mount(band(120, false))
+  expect((await dayText(ui)).includes('⏳')).toBe(false)
+  await ui.unmount()
+})
+
+test('English workDays range Mon-Fri includes Tuesday', { options: { workDays: 'Mon-Fri', locale: 'en' } }, async ($, on) => {
+  on('clock.now', () => ({ value: NOW })) // Tuesday
+  on('state.get', (_, e, next) => (e.key === 'usage' ? { value: { value: usage(21), version: 1 } } : next(e)))
+  const ui = await $.ui.mount(band(120, false))
+  expect((await sceneOf(ui)).alt).toBe('Cat & mouse: resting')
+  expect((await dayText(ui)).includes('29%')).toBe(true)
+  await ui.unmount()
+})
+
+test('locale: en renders English commands, Off label, and limits summary', { options: { locale: 'en', workEnd: '10:00' } }, async ($, on) => {
+  on('clock.now', () => ({ value: NOW }))
+  on('store.set', () => ({ value: undefined }))
+  on('session.usage', () => ({
+    value: {
+      startedAt: 0,
+      context: { window: 200_000 },
+      rateLimits: [{ kind: 'five_hour', percentUsed: 23, resetsAt: '2026-11-24T05:00:00Z' }],
+    },
+  }))
+  const coatReply = await $.command.run(cat('tuxedo'))
+  expect(coatReply.text).toBe('Cat coat: tuxedo')
+  const limitReply = await $.command.run(cat('limits'))
+  expect(limitReply.text).toBe('Limits: 5h 23% ↻Tue 14:00 (bar: none)')
+  await $.command.run(cat('home'))
+  const ui = await $.ui.mount(band(120, false))
+  expect((await dayText(ui)).includes('Off')).toBe(true)
+  await ui.unmount()
+})

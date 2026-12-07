@@ -20,7 +20,20 @@ const C = {
   dim: '#5f7e97',
 }
 
+type Locale = 'ko' | 'en'
+
 const DAYS = '일월화수목금토'
+const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
+const DAY_TOKEN = new Map<string, number>([
+  ['sun', 0], ['sunday', 0],
+  ['mon', 1], ['monday', 1],
+  ['tue', 2], ['tues', 2], ['tuesday', 2],
+  ['wed', 3], ['weds', 3], ['wednesday', 3],
+  ['thu', 4], ['thur', 4], ['thurs', 4], ['thursday', 4],
+  ['fri', 5], ['friday', 5],
+  ['sat', 6], ['saturday', 6],
+])
+const EN_DAY_RE = /sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:s|nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?/gi
 
 // 사람마다 다른 값은 plugin.json 의 userConfig 로 뺐다: register 가 options 를 읽어 채운다
 let OFFSET = 9 * 60 * 60 * 1000 // 시간대 (UTC 기준 시차)
@@ -29,6 +42,10 @@ let WORK_END = 17 * 60 // 근무 끝 (분)
 let WORK_DAYS = new Set([1, 2, 3, 4, 5]) // 0=일 … 6=토
 let LUNCH: [number, number] | undefined = [12 * 60, 13 * 60] // 점심시간 (분). 설정을 비우면 끈다
 let SEASONAL = true // 12~2월에 눈
+let LOCALE: Locale = 'ko' // 언어 ('ko' | 'en')
+
+const localeOf = (v: unknown): Locale => (String(v ?? '').trim().toLowerCase().startsWith('en') ? 'en' : 'ko')
+const dayLabel = (d: number) => (LOCALE === 'en' ? DAYS_EN[d] : DAYS[d])
 
 // 'HH:MM' → 분. 잘못된 값이면 기본값
 const minutesOf = (v: unknown, fallback: number) => {
@@ -38,32 +55,87 @@ const minutesOf = (v: unknown, fallback: number) => {
   const mi = Number(m[2])
   return h < 24 && mi < 60 ? h * 60 + mi : fallback
 }
-// '월화수목금' → {1,2,3,4,5}. 알아볼 글자가 없으면 평일
+const parseDayToken = (raw: string): number | undefined => {
+  const t = raw.trim().toLowerCase()
+  if (t.length === 1) {
+    const ko = DAYS.indexOf(t)
+    if (ko >= 0) return ko
+  }
+  return DAY_TOKEN.get(t)
+}
+// '월화수목금', 'Mon-Fri', 'Mon,Wed,Fri' 등 → 요일 집합. 알아볼 글자가 없으면 평일
 const daysOf = (v: unknown) => {
   const set = new Set<number>()
-  for (const ch of String(v ?? '')) {
-    const i = DAYS.indexOf(ch)
-    if (i >= 0) set.add(i)
+  const raw = String(v ?? '').trim()
+  for (const part of raw.split(/[\s,/]+/)) {
+    if (!part) continue
+    if (part.includes('-') || part.includes('~')) {
+      const bounds = part.split(/[-~]/)
+      if (bounds.length === 2) {
+        const a = parseDayToken(bounds[0] ?? '')
+        const b = parseDayToken(bounds[1] ?? '')
+        if (a !== undefined && b !== undefined) {
+          for (let d = a; ; d = (d + 1) % 7) {
+            set.add(d)
+            if (d === b) break
+          }
+          continue
+        }
+      }
+    }
+    const single = parseDayToken(part)
+    if (single !== undefined) {
+      set.add(single)
+      continue
+    }
+    const enMatches = part.match(EN_DAY_RE)
+    if (enMatches) {
+      for (const m of enMatches) {
+        const d = DAY_TOKEN.get(m.toLowerCase())
+        if (d !== undefined) set.add(d)
+      }
+      continue
+    }
+    for (const ch of part) {
+      const i = DAYS.indexOf(ch)
+      if (i >= 0) set.add(i)
+    }
   }
   return set.size > 0 ? set : new Set([1, 2, 3, 4, 5])
 }
 const blank = (v: unknown) => typeof v === 'string' && v.trim() === ''
 const SIZES: CatSize[] = ['normal', 'big', 'off']
-const SIZE_NAME: Record<CatSize, string> = { normal: '보통', big: '크게', off: '숨김' }
-const MODE_NAME: Record<CatMode, string> = { classic: '기본 표시', home: '퇴근 모드' }
+const SIZE_NAME: Record<Locale, Record<CatSize, string>> = {
+  ko: { normal: '보통', big: '크게', off: '숨김' },
+  en: { normal: 'normal', big: 'big', off: 'off' },
+}
+const MODE_NAME: Record<Locale, Record<CatMode, string>> = {
+  ko: { classic: '기본 표시', home: '퇴근 모드' },
+  en: { classic: 'classic', home: 'home commute' },
+}
 const COATS: Coat[] = ['cheese', 'tabby', 'tuxedo', 'black', 'white', 'calico']
-const COAT_NAME: Record<Coat, string> = {
-  cheese: '치즈',
-  tabby: '고등어',
-  tuxedo: '턱시도',
-  black: '까망',
-  white: '흰둥이',
-  calico: '삼색이',
+const COAT_NAME: Record<Locale, Record<Coat, string>> = {
+  ko: {
+    cheese: '치즈',
+    tabby: '고등어',
+    tuxedo: '턱시도',
+    black: '까망',
+    white: '흰둥이',
+    calico: '삼색이',
+  },
+  en: {
+    cheese: 'cheese (orange)',
+    tabby: 'tabby (silver)',
+    tuxedo: 'tuxedo',
+    black: 'black',
+    white: 'white',
+    calico: 'calico',
+  },
 }
 // /cat 뒤에 쓰는 털색 이름 (한글, 영어)
 const COAT_WORD = new Map<string, Coat>([
-  ['cheese', 'cheese'], ['치즈', 'cheese'],
-  ['tabby', 'tabby'], ['고등어', 'tabby'],
+  ['cheese', 'cheese'], ['orange', 'cheese'], ['치즈', 'cheese'],
+  ['tabby', 'tabby'], ['silver', 'tabby'], ['고등어', 'tabby'],
   ['tuxedo', 'tuxedo'], ['턱시도', 'tuxedo'],
   ['black', 'black'], ['까망', 'black'], ['검정', 'black'],
   ['white', 'white'], ['흰둥이', 'white'], ['하양', 'white'],
@@ -100,11 +172,11 @@ const LIMIT_NAME = new Map([
 ])
 const limitText = (ls: readonly Limit[]) =>
   ls.length === 0
-    ? '없음'
+    ? LOCALE === 'en' ? 'none' : '없음'
     : ls
         .map(l => {
           const t = l.resetsAt ? local(Date.parse(l.resetsAt)) : undefined
-          const reset = t ? ` ↻${DAYS[t.getUTCDay()]} ${two(t.getUTCHours())}:${two(t.getUTCMinutes())}` : ''
+          const reset = t ? ` ↻${dayLabel(t.getUTCDay())} ${two(t.getUTCHours())}:${two(t.getUTCMinutes())}` : ''
           return `${LIMIT_NAME.get(l.kind) ?? l.kind} ${Math.round(l.percentUsed)}%${reset}`
         })
         .join(', ')
@@ -165,6 +237,7 @@ export const register: Register = (on, options) => {
       ? undefined
       : lunchEnd > lunchStart ? [lunchStart, lunchEnd] : [12 * 60, 13 * 60]
   SEASONAL = options.seasonal !== false
+  LOCALE = localeOf(options.locale)
 
   on('session.start', async ($, e, next) => {
     const saved = await $.store.get('size')
@@ -176,7 +249,9 @@ export const register: Register = (on, options) => {
     await $.command.register({
       name: 'cat',
       description:
-        '상태줄 고양이: 크기 보통 → 크게 → 숨김 (/cat big, /cat normal, /cat off). /cat 치즈·고등어·턱시도·까망·흰둥이·삼색이 는 털색, /cat home 은 퇴근 모드, /cat classic 은 기본 표시, /cat 한도 는 5h·1w 한도 확인',
+        LOCALE === 'en'
+          ? 'Status bar cat: cycle size (/cat big, normal, off), pick coat (/cat cheese|tabby|tuxedo|black|white|calico), switch mode (/cat home, /cat classic), or check limits (/cat limits)'
+          : '상태줄 고양이: 크기 보통 → 크게 → 숨김 (/cat big, /cat normal, /cat off). /cat 치즈·고등어·턱시도·까망·흰둥이·삼색이 는 털색, /cat home 은 퇴근 모드, /cat classic 은 기본 표시, /cat 한도 는 5h·1w 한도 확인',
     })
     await measure($)
     $.clock.every(60_000, () => void update($, tick, n => n + 1))
@@ -190,28 +265,39 @@ export const register: Register = (on, options) => {
 
   on('command.run', { command: 'cat' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
-    if (arg === '한도' || arg === 'usage' || arg === 'limits') {
+    if (arg === '한도' || arg === 'usage' || arg === 'limits' || arg === 'limit') {
       // 상태줄에 5h/1w 가 안 보일 때 확인용: 지금 읽은 한도와 상태줄이 쓰고 있는 한도
       const fresh = (await $.session.usage()).rateLimits
       const shown = (await read($, usage)).limits
       const why =
         fresh.length === 0 && shown.length === 0
-          ? '. 한도 정보가 아직 없어요: 구독(Pro, Max) 계정이 아니거나, 이 세션에서 Claude 의 첫 답을 받기 전이면 비어 있어요'
+          ? LOCALE === 'en'
+            ? '. No rate-limit data yet: requires a Pro/Max subscription and at least one Claude reply in this session'
+            : '. 한도 정보가 아직 없어요: 구독(Pro, Max) 계정이 아니거나, 이 세션에서 Claude 의 첫 답을 받기 전이면 비어 있어요'
           : ''
-      return { text: `한도: ${limitText(fresh)} (상태줄: ${limitText(shown)})${why}` }
+      return {
+        text:
+          LOCALE === 'en'
+            ? `Limits: ${limitText(fresh)} (bar: ${limitText(shown)})${why}`
+            : `한도: ${limitText(fresh)} (상태줄: ${limitText(shown)})${why}`,
+      }
     }
     const look: CatMode | undefined =
       arg === 'home' || arg === '퇴근' ? 'home' : arg === 'classic' || arg === '기본' ? 'classic' : undefined
     if (look) {
       await update($, mode, () => look)
       await $.store.set('mode', look)
-      return { text: `상태줄 표시: ${MODE_NAME[look]}` }
+      return {
+        text: LOCALE === 'en' ? `Status bar mode: ${MODE_NAME.en[look]}` : `상태줄 표시: ${MODE_NAME.ko[look]}`,
+      }
     }
     const fur = COAT_WORD.get(arg)
     if (fur) {
       await update($, coat, () => fur)
       await $.store.set('coat', fur)
-      return { text: `고양이 털색: ${COAT_NAME[fur]}` }
+      return {
+        text: LOCALE === 'en' ? `Cat coat: ${COAT_NAME.en[fur]}` : `고양이 털색: ${COAT_NAME.ko[fur]}`,
+      }
     }
     const now = await read($, size)
     const pick: CatSize | undefined =
@@ -222,12 +308,17 @@ export const register: Register = (on, options) => {
       : undefined
     if (!pick) {
       return {
-        text: '쓰는 법: /cat (크기 돌아가며 바꾸기), /cat big, /cat normal, /cat off, /cat 치즈·고등어·턱시도·까망·흰둥이·삼색이 (털색), /cat home (퇴근 모드), /cat classic (기본 표시), /cat 한도 (5h·1w 한도 확인)',
+        text:
+          LOCALE === 'en'
+            ? 'Usage: /cat (cycle size), /cat big|normal|off, /cat cheese|tabby|tuxedo|black|white|calico (coat), /cat home (commute mode), /cat classic, /cat limits (5h & 1w usage)'
+            : '쓰는 법: /cat (크기 돌아가며 바꾸기), /cat big, /cat normal, /cat off, /cat 치즈·고등어·턱시도·까망·흰둥이·삼색이 (털색), /cat home (퇴근 모드), /cat classic (기본 표시), /cat 한도 (5h·1w 한도 확인)',
       }
     }
     await update($, size, () => pick)
     await $.store.set('size', pick)
-    return { text: `고양이 크기: ${SIZE_NAME[pick]}` }
+    return {
+      text: LOCALE === 'en' ? `Cat size: ${SIZE_NAME.en[pick]}` : `고양이 크기: ${SIZE_NAME.ko[pick]}`,
+    }
   })
 
   // 도구 호출을 세기만 한다. 고양이 쪽에서 무슨 일이 있어도 도구 호출은 그대로 진행
@@ -291,9 +382,10 @@ export const register: Register = (on, options) => {
     const isWeekday = WORK_DAYS.has(now.getUTCDay())
     const dayPct = Math.max(0, Math.min(100, ((nowMin - WORK_START) / (WORK_END - WORK_START)) * 100))
     const almostDone = isWeekday && nowMin >= WORK_END - 30 && nowMin < WORK_END
-    // 퇴근 모드에서 보여 줄 남은 시간: 6h 20m, 한 시간 안쪽은 25m, 근무 끝 뒤로는 '퇴근'
+    // 퇴근 모드에서 보여 줄 남은 시간: 6h 20m, 한 시간 안쪽은 25m, 근무 끝 뒤로는 '퇴근'/'Off'
     const left = Math.max(0, WORK_END - nowMin)
-    const leftText = left === 0 ? '퇴근' : left >= 60 ? `${Math.floor(left / 60)}h ${two(left % 60)}m` : `${left}m`
+    const doneLabel = LOCALE === 'en' ? 'Off' : '퇴근'
+    const leftText = left === 0 ? doneLabel : left >= 60 ? `${Math.floor(left / 60)}h ${two(left % 60)}m` : `${left}m`
     // 퇴근 모드 근무일엔 고양이와 쥐가 하루 동안 집으로 간다
     const onTrack = homeMode && isWeekday
     const home = { at: Math.round((dayPct / 100) * HOME_TRACK), lit: left === 0 }
@@ -331,7 +423,7 @@ export const register: Register = (on, options) => {
       if (pct !== undefined) items.push(homeMode ? 3 + 1 + (f.bars ? BAR : 0) + 4 : 8)
       if (isWeekday) items.push(2 + (f.bars ? BAR : 0) + (homeMode ? 7 : 4)) // 남은 시간은 길어야 '15h 20m'
       if (five) items.push(2 + 1 + (f.bars ? BAR : 0) + 4 + (f.reset && five.resetsAt ? 7 : 0))
-      if (week) items.push(2 + 1 + (f.bars ? BAR : 0) + 4 + (f.reset && week.resetsAt ? 10 : 0))
+      if (week) items.push(2 + 1 + (f.bars ? BAR : 0) + 4 + (f.reset && week.resetsAt ? (LOCALE === 'en' ? 12 : 10) : 0))
       return items.reduce((a, b) => a + b, 0) + 3 * Math.max(0, items.length - 1)
     }
     const hasCat = catSize !== 'off'
@@ -375,13 +467,13 @@ export const register: Register = (on, options) => {
       let reset = ''
       if (l.resetsAt && fit.reset) {
         const t = local(Date.parse(l.resetsAt))
-        const day = withDay ? `${DAYS[t.getUTCDay()]} ` : ''
+        const day = withDay ? `${dayLabel(t.getUTCDay())} ` : ''
         reset = `↻${day}${two(t.getUTCHours())}:${two(t.getUTCMinutes())}`
       }
       return (
         <Seg>
           <Text color={C.dim}>{label}</Text>
-          {fit.bars && <Bar label={`${label} 사용량`} p={l.percentUsed} color={level(l.percentUsed)} />}
+          {fit.bars && <Bar label={LOCALE === 'en' ? `${label} usage` : `${label} 사용량`} p={l.percentUsed} color={level(l.percentUsed)} />}
           <Text color={level(l.percentUsed)}>{Math.round(l.percentUsed)}%</Text>
           {reset !== '' && <Text color={C.dim}>{reset}</Text>}
         </Seg>
@@ -389,24 +481,41 @@ export const register: Register = (on, options) => {
     }
 
     const dayColor = dayPct >= 100 ? C.green : C.blue
-    const word: Record<Scene, string> = {
-      rest: '쉬는 중',
-      sleep: '둘 다 자는 중',
-      happy: '퇴근 직전',
-      lunch: '점심 먹는 중',
-      trot: '살금살금 쫓는 중',
-      run: '쫓는 중',
-      sprint: '전력 질주',
-      catch: '잡았다!',
-      miss: '놓쳤다',
-    }
+    const word: Record<Scene, string> =
+      LOCALE === 'en'
+        ? {
+            rest: 'resting',
+            sleep: 'sleeping',
+            happy: 'almost off work',
+            lunch: 'eating lunch',
+            trot: 'prowling',
+            run: 'chasing',
+            sprint: 'sprinting',
+            catch: 'caught!',
+            miss: 'missed',
+          }
+        : {
+            rest: '쉬는 중',
+            sleep: '둘 다 자는 중',
+            happy: '퇴근 직전',
+            lunch: '점심 먹는 중',
+            trot: '살금살금 쫓는 중',
+            run: '쫓는 중',
+            sprint: '전력 질주',
+            catch: '잡았다!',
+            miss: '놓쳤다',
+          }
+    const catAlt =
+      LOCALE === 'en'
+        ? `Cat & mouse: ${word[pose]}${fit.track ? (left === 0 ? ', arrived home' : `, ${leftText} to home`) : ''}`
+        : `고양이와 쥐: ${word[pose]}${fit.track ? (left === 0 ? ', 집에 도착' : `, 집까지 ${leftText}`) : ''}`
 
     return (
       <Box flexDirection="row" flexWrap="wrap" alignItems="center" columnGap={3} rowGap={0}>
         {fit.cat && (
           <Svg
             source={art(pose, scale, look)}
-            alt={`고양이와 쥐: ${word[pose]}${fit.track ? (left === 0 ? ', 집에 도착' : `, 집까지 ${leftText}`) : ''}`}
+            alt={catAlt}
             width={(fit.track ? HOME_W : SCENE_W) * scale}
             height={SCENE_H * scale}
           />
@@ -415,7 +524,7 @@ export const register: Register = (on, options) => {
           (homeMode ? (
             <Seg>
               <Text color={C.dim}>ctx</Text>
-              {fit.bars && <Bar label="컨텍스트" p={pct} color={level(pct)} />}
+              {fit.bars && <Bar label={LOCALE === 'en' ? 'context' : '컨텍스트'} p={pct} color={level(pct)} />}
               <Text color={level(pct)}>{Math.round(pct)}%</Text>
             </Seg>
           ) : (
@@ -424,7 +533,7 @@ export const register: Register = (on, options) => {
         {isWeekday && (
           <Seg>
             <Text color={C.dim}>{homeMode ? '🏠' : '⏳'}</Text>
-            {fit.bars && <Bar label="하루 진행률" p={dayPct} color={dayColor} />}
+            {fit.bars && <Bar label={LOCALE === 'en' ? 'workday' : '하루 진행률'} p={dayPct} color={dayColor} />}
             <Text color={dayColor}>{homeMode ? leftText : `${Math.floor(dayPct)}%`}</Text>
           </Seg>
         )}

@@ -1,7 +1,7 @@
 {
   "name": "memo-pane",
-  "version": "0.3.0",
-  "description": "채팅 옆 메모 패널: 오늘 날짜 메모 파일(<메모 폴더>/YY/MM/YYMMDD.txt)을 열고 자동 저장",
+  "version": "0.4.0",
+  "description": "Daily markdown/text memo side pane for Claude Desktop (/memo) with date navigation and auto-save",
   "author": {
     "name": "hardwoong",
     "url": "https://github.com/hardwoong"
@@ -17,9 +17,15 @@
     },
     "utcOffset": {
       "type": "number",
-      "title": "시간대 (UTC 기준 시차)",
-      "description": "오늘 날짜를 정하는 기준. 한국은 9, 영국 0, 미국 동부 -5 (서머타임이면 -4)",
+      "title": "UTC offset / 시간대",
+      "description": "Hours from UTC for determining today's date (e.g. 9 for KST/JST, 0 for UTC, -5 for EST)",
       "default": 9
+    },
+    "locale": {
+      "type": "string",
+      "title": "Language / 언어",
+      "description": "UI language: 'en' (English) or 'ko' (Korean)",
+      "default": "ko"
     }
   }
 }
